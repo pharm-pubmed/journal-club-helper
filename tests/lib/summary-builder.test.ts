@@ -1039,3 +1039,54 @@ describe('the disclaimer', () => {
     ).toBe(true);
   });
 });
+
+/* ---------------------------------------------------------- Japanese (#82) */
+
+describe('the summary in Japanese', () => {
+  const JA = { ...OPTS, locale: 'ja' as const };
+
+  it('matches the golden files for a full appraisal', () => {
+    expectGolden('full-appraisal.ja.md', buildSummaryMarkdown(fullAppraisal(), JA));
+    expectGolden('full-appraisal.ja.txt', buildSummaryText(fullAppraisal(), JA));
+  });
+
+  it('matches the golden files for a non-inferiority appraisal', () => {
+    expectGolden('non-inferiority.ja.md', buildSummaryMarkdown(nonInferiorityAppraisal(), JA));
+    expectGolden('non-inferiority.ja.txt', buildSummaryText(nonInferiorityAppraisal(), JA));
+  });
+
+  it('matches the golden file for an empty appraisal', () => {
+    expectGolden('empty-appraisal.ja.md', buildSummaryMarkdown(emptyAppraisal(), JA));
+  });
+
+  // Text the reader typed and the paper's own text stay as they are; everything
+  // the extension writes is Japanese.
+  it('writes no English of its own', () => {
+    for (const build of [buildSummaryMarkdown, buildSummaryText]) {
+      for (const appraisal of [fullAppraisal(), nonInferiorityAppraisal(), emptyAppraisal()]) {
+        const out = build(appraisal, JA);
+        for (const english of [
+          'Critical appraisal',
+          'Key results',
+          'Bottom line',
+          'Discussion questions',
+          'Appraised from',
+          'Verdict',
+          'percentage points',
+          'Not recorded',
+          'Generated with',
+          'Internal validity',
+          'Applicability',
+        ]) {
+          expect(out, english).not.toContain(english);
+        }
+      }
+    }
+  });
+
+  it('keeps the English summary when no language is given', () => {
+    expect(buildSummaryMarkdown(fullAppraisal(), OPTS)).toBe(
+      buildSummaryMarkdown(fullAppraisal(), { ...OPTS, locale: 'en' }),
+    );
+  });
+});

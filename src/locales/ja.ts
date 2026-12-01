@@ -503,6 +503,83 @@ export const ja: Messages = {
     cebm: 'CEBM Oxford：治療必要数（NNT）',
   },
 
+  summary: {
+    absoluteEffectMissing: '抄録には絶対効果が報告されていません。',
+    absoluteEffectNotCalculated: 'この吟味では絶対効果を計算していません。',
+    untitled: 'タイトルなし',
+    noCitation: '書誌情報は記録されていません。',
+    noNote: '（メモなし）',
+    nothingFlagged: 'なし。',
+    numberNotesHeading: '数値についての注意：',
+    setManually: '手動で設定。',
+    notDetected:
+      '文献の種類からも抄録の語句からも研究デザインを判定できなかったため、以下では汎用チェックリストを用いています。',
+    noItems: 'チェックリストのこの部分には項目がありません。',
+    appraisalHeading: '批判的吟味',
+    fundingHeading: '資金提供と利益相反',
+    notesHeading: '指摘した項目についてのメモ',
+    appraisedFrom: (scope: string) => `吟味に用いた資料：${scope}。`,
+    unclearIsALimit:
+      '「不明」の判定は、上の資料ではその問いに答えが出ないことを意味します。読み手が確認できた範囲の限界を記録したものであり、研究に欠点が見つかったという意味ではありません。項目を別の資料で確認した場合は、その資料を判定の横に示しています。',
+    groupIsAdditional:
+      'これらは追加の確認項目です。内的妥当性の項目はすべてこの試験にも当てはまり、以下の内容によって上の項目が置き換えられたり緩められたりすることはありません。',
+    nonInferiorityCaution:
+      'この結果は、検定されたアウトカムを超えて広げないでください。非劣性の所見は、事前に規定された 1 つのエンドポイントと 1 つのマージンについてのものです。同等性の所見でも優越性の所見でもなく、ほかのエンドポイントについては何も述べていません。事前に規定された検定に含まれていなかったアウトカムは、イベントがどれほど少なくても非劣性を主張する根拠になりません。両群ともイベントがなかったアウトカムについては、何かを読み取る前に、何が事前に規定されていたか、推定値の精度がどの程度かを確認してください。',
+    applicabilityIsNotValidity:
+      '適用可能性は内的妥当性とは別の問題です。申し分なく実施された試験でも目の前の患者に当てはまらないことがあり、方法論に弱点のある試験でもまさに目の前の患者についての試験であることがあります。以下は、研究の実施方法についての判定ではありません。',
+    fundingIsNotScored:
+      '事実として記録し、評価には含めません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。',
+    notRecorded: '記録なし。',
+    notesNoHeading: '「いいえ」と答えた項目（研究やその適合性について、読み手が下した判断）：',
+    notesUnclearHeading:
+      '「不明」と答えた項目（用いた資料ではこれらに答えが出ないということであり、研究に不利な所見ではありません）：',
+    etAl: 'et al',
+    subtypeSetManually: (label: string) => `${label}（手動で設定）`,
+    detected: (source: string, evidence: string | null) =>
+      evidence === null ? `${source}。` : `${source}。根拠：${evidence}。`,
+    evidenceItem: (value: string, kind: string) => `${value}（${kind}）`,
+    evidenceJoin: '、',
+    relativeEffect: (measure: string, estimate: string, ci: string | null) =>
+      `${measure} ${estimate}${ci === null ? '' : `（95% 信頼区間 ${ci}）`}`,
+    ari: '絶対リスク増加（ARI）',
+    arr: '絶対リスク減少（ARR）',
+    rri: '相対リスク増加（RRI）',
+    rrr: '相対リスク減少（RRR）',
+    percentagePoints: (value: string) => `${value} パーセントポイント`,
+    withCi: (point: string, low: string, high: string) =>
+      `${point}（95% 信頼区間 ${low} から ${high}）`,
+    notCalculable: '計算できません（対照群にイベントがありません）',
+    reportedRelativeEffect: '報告された相対効果',
+    cerAssumed: '想定した対照群イベント発生率（CER）',
+    cer: '対照群イベント発生率（CER）',
+    eer: '介入群イベント発生率（EER）',
+    withSource: (verdict: string, source: string) => `${verdict}（資料：${source}）`,
+    item: (position: number, text: string) => `項目 ${position}：${text}`,
+    picoHeading: '臨床疑問（PICO）',
+    picoColumns: ['要素', '内容'],
+    designHeading: '研究デザイン',
+    resultsHeading: '主な結果',
+    bottomLineHeading: '結論',
+    discussionHeading: '議論したい問い',
+    appraisalColumns: ['#', '項目', '判定'],
+    textHeading: (heading: string) => `【${heading}】`,
+    verdictLine: (verdict: string) => `判定：${verdict}`,
+    period: '。',
+    sentenceEnd: /[.!?。！？]$/,
+    // Japanese runs sentences on without a space, except after a sentence the
+    // reader typed in English.
+    joinSentences: (parts: string[]) =>
+      parts.reduce(
+        (joined, part) =>
+          joined === '' ? part : `${joined}${/[\x21-\x7e]$/.test(joined) ? ' ' : ''}${part}`,
+        '',
+      ),
+    labelled: (label: string, value: string) => `${label}：${value}`,
+    labelColon: '：',
+    disclaimer: (product: string) =>
+      `${product} を用いて学習目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`,
+  },
+
   pageButton: {
     label: '抄読会',
     title: '批判的吟味のパネルを開く',

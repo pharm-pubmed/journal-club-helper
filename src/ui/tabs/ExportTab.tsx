@@ -31,12 +31,10 @@ import { incrementCounter } from '../../lib/counters';
 import { buildSummaryMarkdown, buildSummaryText } from '../../lib/summary-builder';
 import type { Appraisal } from '../../lib/types';
 import type { Messages } from '../../locales';
-import { useMessages } from '../i18n';
+import { useLocale, useMessages } from '../i18n';
 import { PRODUCT_NAME } from '../labels';
 import { actions, store, toAppraisal, useStore } from '../store';
 import './export.css';
-
-const SUMMARY_OPTIONS = { productName: PRODUCT_NAME };
 
 /** How long "Copied" stays up. Errors are not cleared on a timer. */
 const CONFIRMATION_MS = 2500;
@@ -90,6 +88,9 @@ function downloadMarkdown(markdown: string, filename: string): void {
 
 export function ExportTab() {
   const m = useMessages();
+  const { locale } = useLocale();
+  // The summary is written in the panel's language (#82).
+  const summaryOptions = useMemo(() => ({ productName: PRODUCT_NAME, locale }), [locale]);
   // The whole state: every tab feeds the summary, so there is no narrower slice
   // to select. The store hands out a new object on each change, which is what
   // drives the preview below.
@@ -122,8 +123,8 @@ export function ExportTab() {
    */
   const appraisal = useMemo(() => toAppraisal(state, createdAt.current), [state]);
   const markdown = useMemo(
-    () => (appraisal === null ? '' : buildSummaryMarkdown(appraisal, SUMMARY_OPTIONS)),
-    [appraisal],
+    () => (appraisal === null ? '' : buildSummaryMarkdown(appraisal, summaryOptions)),
+    [appraisal, summaryOptions],
   );
 
   function announce(tone: Tone, text: string): void {
@@ -153,8 +154,8 @@ export function ExportTab() {
 
     const text =
       format === 'markdown'
-        ? buildSummaryMarkdown(current, SUMMARY_OPTIONS)
-        : buildSummaryText(current, SUMMARY_OPTIONS);
+        ? buildSummaryMarkdown(current, summaryOptions)
+        : buildSummaryText(current, summaryOptions);
 
     // Undefined outside a secure context, and a stub without writeText in some
     // embedded browsers, so both are checked before it is called.
@@ -194,7 +195,7 @@ export function ExportTab() {
 
     const filename = summaryFilename(current.pmid);
     try {
-      downloadMarkdown(buildSummaryMarkdown(current, SUMMARY_OPTIONS), filename);
+      downloadMarkdown(buildSummaryMarkdown(current, summaryOptions), filename);
     } catch (error) {
       announce('error', m.export.buildFailed(reasonOf(error)));
       return;

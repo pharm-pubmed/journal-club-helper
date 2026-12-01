@@ -43,151 +43,65 @@
  */
 import { getChecklist, itemsInSection, needsMoreThan } from './checklist-schema';
 import { resultCaveat } from './design-caveats';
-import { formatNnt } from './effect-measures';
 import type {
   Appraisal,
   Checklist,
   ChecklistGroup,
   ChecklistItem,
   CitationFields,
-  DesignEvidence,
   EffectMeasures,
   NumbersState,
   SourceScope,
   StudyDesign,
   Verdict,
 } from './types';
-import {
-  CONFIDENCE_LABELS,
-  DESIGN_OPTION_LABELS,
-  DISCLAIMER,
-  EVIDENCE_NEED_HINTS,
-  PICO_LABELS,
-  PRODUCT_NAME,
-  SECTION_LABELS,
-  SOURCE_SCOPE_LABELS,
-  SUBTYPE_DESIGN_LINES,
-  VERDICT_LABELS,
-  designLabel,
-} from '../ui/labels';
-import { en } from '../locales/en';
+import type { Locale } from './i18n';
+import { messagesFor, type Messages } from '../locales';
+import { localizeCaveat, localizeWarning, localizedNnt } from '../locales/numbers';
 
 export interface SummaryOptions {
   /** Appears in the closing disclaimer; normally `PRODUCT_NAME`. */
   productName: string;
+  /** The language of the summary (#82). English when absent. */
+  locale?: Locale;
 }
 
 /* -------------------------------------------------------------- fixed copy */
 
-/**
- * Spec §4.5. The literal sentence, not a placeholder to be reworded lightly.
- * It asserts something about the *paper*, so it is only used when that assertion
- * is true: the appraisal recorded a relative effect and no absolute one.
- */
-const ABSOLUTE_EFFECT_MISSING = 'Absolute effect not reported in the abstract.';
-
-/**
- * The other reason the absolute effect can be missing: nobody worked it out yet.
- * Saying "not reported in the abstract" there would be a false claim about the
- * study — an abstract giving "67.4% vs 77.3%" reports everything needed — and a
- * summary carried into a journal club must not put words in a paper's mouth.
- */
-const ABSOLUTE_EFFECT_NOT_CALCULATED = 'Absolute effect not calculated in this appraisal.';
-
-const UNTITLED = 'Untitled';
-const NO_CITATION = 'Citation not recorded.';
-const EMPTY_CELL = '—';
-const NO_NOTE = '(no note)';
-const NOTHING_FLAGGED = 'None.';
-const NUMBER_NOTES_HEADING = 'Notes on these numbers:';
-const SET_MANUALLY = 'Set manually.';
-const NOT_DETECTED =
-  'No design was detected from the publication type or the abstract keywords, so the general checklist is used below.';
-
-/** A part of the checklist that exists but has nothing in it, said out loud. */
-const NO_ITEMS = 'No items in this part of the checklist.';
-
-/* ------------------------------------------- critical appraisal, fixed copy */
-
-const APPRAISAL_HEADING = 'Critical appraisal';
-const FUNDING_HEADING = 'Funding & conflicts';
-const NOTES_HEADING = 'Notes on flagged items';
-
-/**
- * What the appraisal was actually read from. Printed before any verdict,
- * because every verdict below has to be read through it.
- */
-function appraisedFromLine(scope: SourceScope): string {
-  return `Appraised from: ${SOURCE_SCOPE_LABELS[scope]}.`;
-}
-
-/**
- * The single most important sentence in the rework. This document gets carried
- * into a room and argued from, and an Unclear that reads as a fault found in
- * the study turns an absence of reporting into a criticism it has no evidence for.
- * "Not reported" is Unclear, and Unclear is a statement about the reader.
- */
-const UNCLEAR_IS_A_LIMIT =
-  'An Unclear verdict means the source above does not settle that question: it records a limit ' +
-  'on what the reader could check, not a fault found in the study. Where an item was checked ' +
-  'against a different document, that source is shown beside its verdict.';
-
-/** Printed at the head of every subtype-specific block, without exception. */
-const GROUP_IS_ADDITIONAL =
-  'These checks are additional. Every item under Internal validity still applies to this trial; ' +
-  'nothing above is replaced or relaxed by what follows.';
-
-/**
- * The guardrail this section exists for. A non-inferiority trial demonstrates
- * one thing: that on the outcome it powered, against the margin it fixed in
- * advance, the new treatment was not worse by more than that margin. Readers
- * routinely stretch it into "as good as", into "better", and — the case this
- * wording comes from — onto a second endpoint that produced no events in either
- * arm and was never part of the pre-specified non-inferiority test.
+/*
+ * Every sentence the summary writes lives in the catalogs (`summary` in
+ * src/locales), so the summary can be written in the reader's language (#82).
+ * Why each one is worded as it is stays here.
  *
- * The caution deliberately does not say that zero events rules non-inferiority
- * out. On a risk-difference margin with enough participants, two arms with no
- * events can sit comfortably inside the margin. What decides it is the effect
- * measure, the margin and the precision reached — and, before any of that,
- * whether the outcome was pre-specified as a non-inferiority endpoint at all.
+ * - absoluteEffectMissing: spec §4.5, the literal sentence. It asserts
+ *   something about the *paper*, so it is only used when the appraisal recorded
+ *   a relative effect and no absolute one.
+ * - absoluteEffectNotCalculated: the other reason the absolute effect can be
+ *   missing, nobody worked it out yet. Saying "not reported in the abstract"
+ *   there would put words in the paper's mouth.
+ * - appraisedFrom: printed before any verdict, because every verdict below has
+ *   to be read through it.
+ * - unclearIsALimit: the single most important sentence in the rework. An
+ *   Unclear that reads as a fault found in the study turns an absence of
+ *   reporting into a criticism it has no evidence for.
+ * - groupIsAdditional: at the head of every subtype-specific block.
+ * - nonInferiorityCaution: a non-inferiority trial demonstrates one thing, on
+ *   the outcome it powered and the margin it fixed in advance. Readers stretch
+ *   it into "as good as", into "better", and onto a second endpoint with no
+ *   events that was never part of the test. It deliberately does not say that
+ *   zero events rules non-inferiority out: the effect measure, the margin and
+ *   the precision decide that.
+ * - applicabilityIsNotValidity, fundingIsNotScored: applicability is a separate
+ *   question, and funding is a fact, not a score.
  */
-const NON_INFERIORITY_CAUTION =
-  'Carry this result no further than the outcome it was tested on. A non-inferiority finding ' +
-  'belongs to one pre-specified endpoint and one pre-specified margin: it is not a finding of ' +
-  'equivalence, it is not a finding of superiority, and it says nothing about any other endpoint. ' +
-  'An outcome that was not part of that pre-specified test carries no non-inferiority claim, ' +
-  'however few events it recorded; where an outcome had no events in either arm, check what was ' +
-  'pre-specified and how precise the estimate is before reading anything into it.';
 
-/** Applicability is a separate question, and the export says which is which. */
-const APPLICABILITY_IS_NOT_VALIDITY =
-  'Applicability is not internal validity. A trial can be conducted impeccably and still not ' +
-  'transfer to the patient in front of you, and a trial with real methodological weaknesses can ' +
-  'still be about exactly your patient. Nothing below is a verdict on how the study was run.';
-
-/** Facts, not a score. Both halves of that sentence matter. */
-const FUNDING_IS_NOT_SCORED =
-  'Recorded as fact, never scored. Industry funding is not by itself a source of bias, and a ' +
-  'field left blank means nothing was recorded here — not that there was nothing to record.';
-
-const NOT_RECORDED = 'Not recorded.';
-
-const NOTES_NO_HEADING =
-  'Items answered No — judgements the reader made, about the study or about its fit:';
-const NOTES_UNCLEAR_HEADING =
-  'Items answered Unclear — the source used does not settle these, which is not a finding ' +
-  'against the study:';
+const EMPTY_CELL = '—';
 
 /** Enough to identify the paper; the full list belongs in the reference manager. */
 const MAX_AUTHORS_SHOWN = 3;
 
 /** v0.1 has no AI, so section 7 ships as a template the group fills in live. */
 const DISCUSSION_TEMPLATE_LINES = 3;
-
-const EVIDENCE_KIND_LABELS: Record<DesignEvidence['kind'], string> = {
-  'publication-type': 'publication type',
-  keyword: 'abstract keyword',
-};
 
 const PUBMED_URL = 'https://pubmed.ncbi.nlm.nih.gov/';
 const DOI_URL = 'https://doi.org/';
@@ -256,26 +170,27 @@ function formatFixed(value: number): string {
   return (value === 0 ? 0 : value).toFixed(1);
 }
 
-/** Warnings and citation fragments arrive unpunctuated; an export reads as prose. */
-function endWithPeriod(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+/** Warnings and notes arrive unpunctuated; an export reads as prose. */
+function endWithPeriod(text: string, m: Messages): string {
+  return m.summary.sentenceEnd.test(text) ? text : `${text}${m.summary.period}`;
 }
 
-function joinSentences(parts: readonly string[]): string {
-  return parts.map(endWithPeriod).join(' ');
+/** A citation keeps the bibliographic punctuation in every language. */
+function joinCitation(parts: readonly string[]): string {
+  return parts.map((part) => (/[.!?]$/.test(part) ? part : `${part}.`)).join(' ');
 }
 
 /* ------------------------------------------------------------------ content */
 
-function title(a: Appraisal): string {
-  return oneLine(a.citation.title) === '' ? UNTITLED : oneLine(a.citation.title);
+function title(a: Appraisal, m: Messages): string {
+  return oneLine(a.citation.title) === '' ? m.summary.untitled : oneLine(a.citation.title);
 }
 
-function formatAuthors(authors: readonly string[]): string {
+function formatAuthors(authors: readonly string[], m: Messages): string {
   const names = authors.map(oneLine).filter((name) => name !== '');
   if (names.length === 0) return '';
   const shown = names.slice(0, MAX_AUTHORS_SHOWN);
-  if (names.length > MAX_AUTHORS_SHOWN) shown.push('et al');
+  if (names.length > MAX_AUTHORS_SHOWN) shown.push(m.summary.etAl);
   return shown.join(', ');
 }
 
@@ -284,9 +199,14 @@ function doiUrl(doi: string): string {
 }
 
 /** Section 1: everything needed to find the paper again, in one line. */
-function citationLine(citation: CitationFields, pmid: string, link: LinkRenderer): string {
+function citationLine(
+  citation: CitationFields,
+  pmid: string,
+  link: LinkRenderer,
+  m: Messages,
+): string {
   const parts: string[] = [];
-  const authors = formatAuthors(citation.authors);
+  const authors = formatAuthors(citation.authors, m);
   if (authors !== '') parts.push(authors);
   if (oneLine(citation.journal) !== '') parts.push(oneLine(citation.journal));
   if (oneLine(citation.year) !== '') parts.push(oneLine(citation.year));
@@ -296,16 +216,17 @@ function citationLine(citation: CitationFields, pmid: string, link: LinkRenderer
   }
   const doi = oneLine(citation.doi ?? '');
   if (doi !== '') parts.push(`DOI ${link(doi, doiUrl(doi))}`);
-  return parts.length === 0 ? NO_CITATION : joinSentences(parts);
+  return parts.length === 0 ? m.summary.noCitation : joinCitation(parts);
 }
 
 /** Section 2. */
-function picoRows(a: Appraisal): Row[] {
+function picoRows(a: Appraisal, m: Messages): Row[] {
+  const labels = m.labels.pico;
   return [
-    { label: PICO_LABELS.P, value: a.pico.p },
-    { label: PICO_LABELS.I, value: a.pico.i },
-    { label: PICO_LABELS.C, value: a.pico.c },
-    { label: PICO_LABELS.O, value: a.pico.o },
+    { label: labels.P, value: a.pico.p },
+    { label: labels.I, value: a.pico.i },
+    { label: labels.C, value: a.pico.c },
+    { label: labels.O, value: a.pico.o },
   ];
 }
 
@@ -329,8 +250,8 @@ function effectiveSubtype(a: Appraisal): string | null {
   return a.designDetected?.subtype ?? null;
 }
 
-function checklistFor(a: Appraisal): Checklist {
-  return getChecklist(effectiveDesign(a), effectiveSubtype(a));
+function checklistFor(a: Appraisal, locale: Locale): Checklist {
+  return getChecklist(effectiveDesign(a), effectiveSubtype(a), locale);
 }
 
 /**
@@ -339,12 +260,16 @@ function checklistFor(a: Appraisal): Checklist {
  * can skim past, where a line of its own is a design decision the reader has to
  * account for.
  */
-function designHeadline(a: Appraisal): string {
+function designHeadline(a: Appraisal, m: Messages): string {
   // The option wording is used for an override, because "Not detected" is a
   // statement about the classifier and reads wrong next to a design the user
   // chose by hand.
-  if (a.designOverride !== null) return DESIGN_OPTION_LABELS[a.designOverride];
-  return designLabel(effectiveDesign(a), null, en);
+  if (a.designOverride !== null) {
+    return a.designOverride === 'unclear'
+      ? m.labels.designUnclearOption
+      : m.labels.design[a.designOverride];
+  }
+  return m.labels.design[effectiveDesign(a)];
 }
 
 /**
@@ -355,72 +280,75 @@ function designHeadline(a: Appraisal): string {
  * did not find it. The mark is dropped when the design was overridden too —
  * the detection line already says the whole block was set by hand.
  */
-function subtypeLine(a: Appraisal): string | null {
+function subtypeLine(a: Appraisal, m: Messages): string | null {
   const subtype = effectiveSubtype(a);
   if (subtype === null) return null;
-  const label = SUBTYPE_DESIGN_LINES[subtype] ?? subtype;
+  const label = m.labels.subtypeLine[subtype] ?? subtype;
   const chosen = oneLine(a.subtypeOverride ?? '') !== '' && a.designOverride === null;
-  return chosen ? `${label} (set manually)` : label;
+  return chosen ? m.summary.subtypeSetManually(label) : label;
 }
 
 /** Section 3, last line: where the design came from, and on what evidence. */
-function detectionLine(a: Appraisal): string {
-  if (a.designOverride !== null) return SET_MANUALLY;
+function detectionLine(a: Appraisal, m: Messages): string {
+  if (a.designOverride !== null) return m.summary.setManually;
   const detected = a.designDetected;
-  if (detected === null) return NOT_DETECTED;
+  if (detected === null) return m.summary.notDetected;
 
-  const source = `${CONFIDENCE_LABELS[detected.confidence]}.`;
-  if (detected.evidence.length === 0) return source;
+  const source = m.labels.confidence[detected.confidence];
+  if (detected.evidence.length === 0) return m.summary.detected(source, null);
   const evidence = detected.evidence
-    .map((item) => `${item.value} (${EVIDENCE_KIND_LABELS[item.kind]})`)
-    .join(', ');
-  return `${source} Evidence: ${evidence}.`;
+    .map((item) => m.summary.evidenceItem(item.value, m.labels.evidenceKind[item.kind]))
+    .join(m.summary.evidenceJoin);
+  return m.summary.detected(source, evidence);
 }
 
 /** The relative effect as the user typed it, so the reader can check our maths. */
-function relativeEffectLine(numbers: NumbersState | null): string | null {
+function relativeEffectLine(numbers: NumbersState | null, m: Messages): string | null {
   if (numbers === null || numbers.mode !== 'ratio') return null;
   const ratio = numbers.inputs.ratio;
   const estimate = oneLine(ratio.estimate);
   if (estimate === '') return null;
   const low = oneLine(ratio.ciLow);
   const high = oneLine(ratio.ciHigh);
-  const ci = low !== '' && high !== '' ? ` (95% CI ${low}–${high})` : '';
-  return `${ratio.measure} ${estimate}${ci}`;
+  return m.summary.relativeEffect(
+    ratio.measure,
+    estimate,
+    low !== '' && high !== '' ? `${low}–${high}` : null,
+  );
 }
 
-function riskDifferenceRow(result: EffectMeasures): Row {
+function riskDifferenceRow(result: EffectMeasures, m: Messages): Row {
   // ARR is cer − eer, so a harmful result is a negative ARR. It is reported as a
   // positive risk *increase* instead, and its interval is flipped to match, so
   // the sign of the number always agrees with the label next to it.
   const harm = result.direction === 'harm';
   const sign = harm ? -1 : 1;
-  const label = harm ? 'ARI (absolute risk increase)' : 'ARR (absolute risk reduction)';
-  const point = `${formatFixed(result.arr * sign * 100)} percentage points`;
+  const label = harm ? m.summary.ari : m.summary.arr;
+  const point = m.summary.percentagePoints(formatFixed(result.arr * sign * 100));
 
   const ci = result.ci;
   if (ci === null) return { label, value: point };
   const bounds = [ci.arrLow * sign * 100, ci.arrHigh * sign * 100];
   const low = Math.min(...bounds);
   const high = Math.max(...bounds);
-  return { label, value: `${point} (95% CI ${formatFixed(low)} to ${formatFixed(high)})` };
+  return { label, value: m.summary.withCi(point, formatFixed(low), formatFixed(high)) };
 }
 
-function relativeChangeRow(result: EffectMeasures): Row {
+function relativeChangeRow(result: EffectMeasures, m: Messages): Row {
   const harm = result.direction === 'harm';
-  const label = harm ? 'RRI (relative risk increase)' : 'RRR (relative risk reduction)';
+  const label = harm ? m.summary.rri : m.summary.rrr;
   if (!Number.isFinite(result.rrr)) {
-    return { label, value: 'not calculable (no events in the control group)' };
+    return { label, value: m.summary.notCalculable };
   }
   return { label, value: formatPercent(Math.abs(result.rrr)) };
 }
 
 /** Section 4. */
-function keyResultRows(numbers: NumbersState | null): Row[] {
+function keyResultRows(numbers: NumbersState | null, m: Messages): Row[] {
   const rows: Row[] = [];
 
-  const relative = relativeEffectLine(numbers);
-  if (relative !== null) rows.push({ label: 'Reported relative effect', value: relative });
+  const relative = relativeEffectLine(numbers, m);
+  if (relative !== null) rows.push({ label: m.summary.reportedRelativeEffect, value: relative });
 
   const result = numbers?.result ?? null;
   if (result === null) {
@@ -429,20 +357,21 @@ function keyResultRows(numbers: NumbersState | null): Row[] {
     // reports — only that this appraisal has not got there yet.
     rows.push({
       label: null,
-      value: relative === null ? ABSOLUTE_EFFECT_NOT_CALCULATED : ABSOLUTE_EFFECT_MISSING,
+      value:
+        relative === null ? m.summary.absoluteEffectNotCalculated : m.summary.absoluteEffectMissing,
     });
     return rows;
   }
 
   const assumed = numbers !== null && numbers.mode === 'ratio';
   rows.push({
-    label: assumed ? 'CER (assumed control event rate)' : 'CER (control event rate)',
+    label: assumed ? m.summary.cerAssumed : m.summary.cer,
     value: formatPercent(result.cer),
   });
-  rows.push({ label: 'EER (experimental event rate)', value: formatPercent(result.eer) });
-  rows.push(riskDifferenceRow(result));
-  rows.push(relativeChangeRow(result));
-  rows.push({ label: null, value: formatNnt(result) });
+  rows.push({ label: m.summary.eer, value: formatPercent(result.eer) });
+  rows.push(riskDifferenceRow(result, m));
+  rows.push(relativeChangeRow(result, m));
+  rows.push({ label: null, value: localizedNnt(result, m) });
   return rows;
 }
 
@@ -452,16 +381,20 @@ function keyResultRows(numbers: NumbersState | null): Row[] {
  * stored with the result, so overriding the design afterwards still reaches
  * the export.
  */
-function numberNotes(a: Appraisal): string[] {
+function numberNotes(a: Appraisal, m: Messages): string[] {
   const numbers = a.numbers;
   const caveat =
     numbers === null || numbers.result === null
       ? null
       : resultCaveat(effectiveDesign(a), numbers.mode);
-  return [...(caveat === null ? [] : [caveat]), ...(numbers?.warnings ?? [])]
+  // Stored in English (NumbersState.warnings), so put into the summary's language here.
+  return [
+    ...(caveat === null ? [] : [localizeCaveat(caveat, m)]),
+    ...(numbers?.warnings ?? []).map((warning) => localizeWarning(oneLine(warning), m)),
+  ]
     .map(oneLine)
     .filter((warning) => warning !== '')
-    .map(endWithPeriod);
+    .map((warning) => endWithPeriod(warning, m));
 }
 
 /* ------------------------------------------------------ critical appraisal */
@@ -472,10 +405,10 @@ function numberNotes(a: Appraisal): string[] {
  * say: an item recorded against the same source as everything else is not an
  * override and printing it would bury the ones that are.
  */
-function verdictCell(verdict: Verdict | null, override: SourceScope | null): string {
-  const label = verdict === null ? EMPTY_CELL : VERDICT_LABELS[verdict];
+function verdictCell(verdict: Verdict | null, override: SourceScope | null, m: Messages): string {
+  const label = verdict === null ? EMPTY_CELL : m.labels.verdict[verdict];
   if (override === null) return label;
-  return `${label} (source: ${SOURCE_SCOPE_LABELS[override]})`;
+  return m.summary.withSource(label, m.labels.sourceScope[override]);
 }
 
 /**
@@ -496,21 +429,21 @@ function isNonInferiorityGroup(group: ChecklistGroup): boolean {
  * terms of what the export actually shows, and makes it for every group rather
  * than only for the ones whose JSON happens to say so.
  */
-function groupLead(group: ChecklistGroup): string[] {
-  const lead = [GROUP_IS_ADDITIONAL];
-  if (isNonInferiorityGroup(group)) lead.push(NON_INFERIORITY_CAUTION);
+function groupLead(group: ChecklistGroup, m: Messages): string[] {
+  const lead = [m.summary.groupIsAdditional];
+  if (isNonInferiorityGroup(group)) lead.push(m.summary.nonInferiorityCaution);
   return lead;
 }
 
 /** Facts from `checklist.info`, filled in from `appraisal.info`, never scored. */
-function fundingRows(checklist: Checklist, a: Appraisal): Row[] {
+function fundingRows(checklist: Checklist, a: Appraisal, m: Messages): Row[] {
   const fields = checklist.info?.fields ?? [];
   // No panel at all still gets a line: a missing block would read as "nothing to
   // declare", which is the one thing an absent answer must never say.
-  if (fields.length === 0) return [{ label: null, value: NOT_RECORDED }];
+  if (fields.length === 0) return [{ label: null, value: m.summary.notRecorded }];
   return fields.map((field) => {
     const recorded = oneLine(a.info[field.id] ?? '');
-    return { label: field.label, value: recorded === '' ? NOT_RECORDED : recorded };
+    return { label: field.label, value: recorded === '' ? m.summary.notRecorded : recorded };
   });
 }
 
@@ -520,8 +453,8 @@ function fundingRows(checklist: Checklist, a: Appraisal): Row[] {
  * Positions run continuously across all three so a note can say "Item 9" and
  * mean exactly one row.
  */
-function appraisalModel(a: Appraisal): AppraisalModel {
-  const checklist = checklistFor(a);
+function appraisalModel(a: Appraisal, m: Messages, locale: Locale): AppraisalModel {
+  const checklist = checklistFor(a, locale);
   const answers = a.validity[checklist.id] ?? {};
   const blocks: AppraisalBlock[] = [];
   const noNotes: string[] = [];
@@ -536,7 +469,11 @@ function appraisalModel(a: Appraisal): AppraisalModel {
       const verdict: Verdict | null = answer?.verdict ?? null;
       const source = answer?.source ?? null;
       const override = source !== null && source !== a.sourceScope ? source : null;
-      rows.push({ position, question: item.question, verdict: verdictCell(verdict, override) });
+      rows.push({
+        position,
+        question: item.question,
+        verdict: verdictCell(verdict, override, m),
+      });
 
       // Only No and Unclear reach the notes: those are the items the group is
       // there to argue about. An unanswered item is a gap, not a finding, so its
@@ -544,37 +481,44 @@ function appraisalModel(a: Appraisal): AppraisalModel {
       if (verdict !== 'no' && verdict !== 'unclear') continue;
       const pieces: string[] = [];
       const note = oneLine(answer?.note ?? '');
-      if (note !== '') pieces.push(endWithPeriod(note));
+      if (note !== '') pieces.push(endWithPeriod(note, m));
       // An Unclear on a question this source was never going to answer is not a
       // judgement at all, so the export names the document that would settle it.
       if (verdict === 'unclear' && needsMoreThan(item, source ?? a.sourceScope)) {
-        pieces.push(EVIDENCE_NEED_HINTS[item.needs]);
+        pieces.push(m.labels.evidenceNeed[item.needs]);
       }
-      if (pieces.length === 0) pieces.push(NO_NOTE);
-      const line = `Item ${position}: ${pieces.join(' ')}`;
+      if (pieces.length === 0) pieces.push(m.summary.noNote);
+      const line = m.summary.item(position, m.summary.joinSentences(pieces));
       (verdict === 'no' ? noNotes : unclearNotes).push(line);
     }
     blocks.push({ title: title_, lead, rows });
   };
 
-  addBlock(SECTION_LABELS['internal-validity'], [], itemsInSection(checklist, 'internal-validity'));
+  addBlock(
+    m.labels.section['internal-validity'],
+    [],
+    itemsInSection(checklist, 'internal-validity'),
+  );
   // `getChecklist` has already dropped the groups that do not apply to this
   // subtype, so whatever survives here belongs in the export.
   for (const group of checklist.groups ?? []) {
-    addBlock(group.title, groupLead(group), group.items);
+    addBlock(group.title, groupLead(group, m), group.items);
   }
   addBlock(
-    SECTION_LABELS.applicability,
-    [APPLICABILITY_IS_NOT_VALIDITY],
+    m.labels.section.applicability,
+    [m.summary.applicabilityIsNotValidity],
     itemsInSection(checklist, 'applicability'),
   );
 
   return {
-    sourceLines: [appraisedFromLine(a.sourceScope), UNCLEAR_IS_A_LIMIT],
+    sourceLines: [
+      m.summary.appraisedFrom(m.labels.sourceScope[a.sourceScope]),
+      m.summary.unclearIsALimit,
+    ],
     blocks,
-    funding: fundingRows(checklist, a),
-    noNotes: noNotes.length === 0 ? [NOTHING_FLAGGED] : noNotes,
-    unclearNotes: unclearNotes.length === 0 ? [NOTHING_FLAGGED] : unclearNotes,
+    funding: fundingRows(checklist, a, m),
+    noNotes: noNotes.length === 0 ? [m.summary.nothingFlagged] : noNotes,
+    unclearNotes: unclearNotes.length === 0 ? [m.summary.nothingFlagged] : unclearNotes,
   };
 }
 
@@ -588,8 +532,8 @@ function discussionLines(a: Appraisal): string[] {
 }
 
 /** Section 8, always last. */
-function disclaimer(opts: SummaryOptions): string {
-  return DISCLAIMER.replace(PRODUCT_NAME, opts.productName);
+function disclaimer(opts: SummaryOptions, m: Messages): string {
+  return m.summary.disclaimer(opts.productName);
 }
 
 /* ----------------------------------------------------------------- Markdown */
@@ -602,9 +546,9 @@ function markdownTable(headers: readonly string[], rows: readonly string[][]): s
   return lines;
 }
 
-function markdownRows(rows: readonly Row[]): string[] {
+function markdownRows(rows: readonly Row[], m: Messages): string[] {
   return rows.map((row) =>
-    row.label === null ? `- ${row.value}` : `- ${row.label}: ${row.value}`,
+    row.label === null ? `- ${row.value}` : `- ${m.summary.labelled(row.label, row.value)}`,
   );
 }
 
@@ -613,8 +557,8 @@ function markdownBullets(lines: readonly string[]): string[] {
 }
 
 /** The `## Critical appraisal` section, heading to last note. */
-function markdownAppraisal(model: AppraisalModel): string[][] {
-  const blocks: string[][] = [[`## ${APPRAISAL_HEADING}`]];
+function markdownAppraisal(model: AppraisalModel, m: Messages): string[][] {
+  const blocks: string[][] = [[`## ${m.summary.appraisalHeading}`]];
   // One paragraph per sentence: a soft break inside a paragraph is not a line
   // break in Markdown, and these two must not run together.
   for (const line of model.sourceLines) blocks.push([line]);
@@ -624,22 +568,22 @@ function markdownAppraisal(model: AppraisalModel): string[][] {
     for (const line of block.lead) blocks.push([line]);
     blocks.push(
       block.rows.length === 0
-        ? [NO_ITEMS]
+        ? [m.summary.noItems]
         : markdownTable(
-            ['#', 'Item', 'Verdict'],
+            m.summary.appraisalColumns,
             block.rows.map((row) => [String(row.position), row.question, row.verdict]),
           ),
     );
   }
 
-  blocks.push([`### ${FUNDING_HEADING}`]);
-  blocks.push([FUNDING_IS_NOT_SCORED]);
-  blocks.push(markdownRows(model.funding));
+  blocks.push([`### ${m.summary.fundingHeading}`]);
+  blocks.push([m.summary.fundingIsNotScored]);
+  blocks.push(markdownRows(model.funding, m));
 
-  blocks.push([`### ${NOTES_HEADING}`]);
-  blocks.push([NOTES_NO_HEADING]);
+  blocks.push([`### ${m.summary.notesHeading}`]);
+  blocks.push([m.summary.notesNoHeading]);
   blocks.push(markdownBullets(model.noNotes));
-  blocks.push([NOTES_UNCLEAR_HEADING]);
+  blocks.push([m.summary.notesUnclearHeading]);
   blocks.push(markdownBullets(model.unclearNotes));
   return blocks;
 }
@@ -649,42 +593,44 @@ function markdownAppraisal(model: AppraisalModel): string[][] {
  * included, disclaimer last.
  */
 export function buildSummaryMarkdown(a: Appraisal, opts: SummaryOptions): string {
-  const subtype = subtypeLine(a);
+  const locale = opts.locale ?? 'en';
+  const m = messagesFor(locale);
+  const subtype = subtypeLine(a, m);
   const blocks: string[][] = [
-    [`# ${title(a)}`],
-    [citationLine(a.citation, a.pmid, markdownLink)],
+    [`# ${title(a, m)}`],
+    [citationLine(a.citation, a.pmid, markdownLink, m)],
 
-    ['## Clinical question (PICO)'],
+    [`## ${m.summary.picoHeading}`],
     markdownTable(
-      ['Element', 'Detail'],
-      picoRows(a).map((row) => [row.label ?? '', row.value]),
+      m.summary.picoColumns,
+      picoRows(a, m).map((row) => [row.label ?? '', row.value]),
     ),
 
-    ['## Study design'],
-    [`**${designHeadline(a)}**`],
+    [`## ${m.summary.designHeading}`],
+    [`**${designHeadline(a, m)}**`],
     ...(subtype === null ? [] : [[subtype]]),
-    [detectionLine(a)],
+    [detectionLine(a, m)],
 
-    ['## Key results'],
-    markdownRows(keyResultRows(a.numbers)),
+    [`## ${m.summary.resultsHeading}`],
+    markdownRows(keyResultRows(a.numbers, m), m),
   ];
 
-  const notes = numberNotes(a);
+  const notes = numberNotes(a, m);
   if (notes.length > 0) {
-    blocks.push([NUMBER_NOTES_HEADING]);
+    blocks.push([m.summary.numberNotesHeading]);
     blocks.push(markdownBullets(notes));
   }
 
-  blocks.push(...markdownAppraisal(appraisalModel(a)));
+  blocks.push(...markdownAppraisal(appraisalModel(a, m, locale), m));
 
-  blocks.push(['## Bottom line']);
+  blocks.push([`## ${m.summary.bottomLineHeading}`]);
   // Verbatim, or nothing at all: the blank space is the prompt to write one.
   blocks.push(a.bottomLine.trim() === '' ? [] : [a.bottomLine.trim()]);
 
-  blocks.push(['## Discussion questions']);
+  blocks.push([`## ${m.summary.discussionHeading}`]);
   blocks.push(discussionLines(a));
 
-  blocks.push([disclaimer(opts)]);
+  blocks.push([disclaimer(opts, m)]);
 
   return `${blocks
     .map((block) => block.join('\n'))
@@ -700,15 +646,30 @@ function indent(lines: readonly string[], depth = 1): string[] {
   return lines.map((line) => (line === '' ? '' : `${INDENT.repeat(depth)}${line}`));
 }
 
+/** Columns a string takes in a monospaced font: full-width characters take two. */
+function displayWidth(text: string): number {
+  let width = 0;
+  for (const char of text)
+    width +=
+      /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(
+        char,
+      )
+        ? 2
+        : 1;
+  return width;
+}
+
 /** `Label:` columns padded to line up, values that stand alone left as they are. */
-function alignedRows(rows: readonly Row[]): string[] {
+function alignedRows(rows: readonly Row[], m: Messages): string[] {
   let width = 0;
   for (const row of rows) {
-    if (row.label !== null) width = Math.max(width, row.label.length + 1);
+    if (row.label !== null) width = Math.max(width, displayWidth(row.label) + 1);
   }
-  return rows.map((row) =>
-    row.label === null ? row.value : `${`${row.label}:`.padEnd(width + 1)}${row.value}`,
-  );
+  return rows.map((row) => {
+    if (row.label === null) return row.value;
+    const label = `${row.label}${m.summary.labelColon}`;
+    return `${label}${' '.repeat(width + 1 - displayWidth(label))}${row.value}`;
+  });
 }
 
 function textSection(heading: string, lines: readonly string[]): string[] {
@@ -716,7 +677,7 @@ function textSection(heading: string, lines: readonly string[]): string[] {
 }
 
 /** The plain-text twin of `markdownAppraisal`: same content, no syntax. */
-function textAppraisal(model: AppraisalModel): string[] {
+function textAppraisal(model: AppraisalModel, m: Messages): string[] {
   const lines: string[] = [...model.sourceLines, ''];
 
   // Numbered questions line up under each other whatever the item count, and the
@@ -728,24 +689,24 @@ function textAppraisal(model: AppraisalModel): string[] {
   for (const block of model.blocks) {
     lines.push(block.title);
     const body: string[] = [...block.lead];
-    if (block.rows.length === 0) body.push(NO_ITEMS);
+    if (block.rows.length === 0) body.push(m.summary.noItems);
     for (const row of block.rows) {
       const number = `${String(row.position).padStart(width)}. `;
       body.push(`${number}${oneLine(row.question)}`);
-      body.push(`${' '.repeat(number.length)}Verdict: ${row.verdict}`);
+      body.push(`${' '.repeat(number.length)}${m.summary.verdictLine(row.verdict)}`);
     }
     lines.push(...indent(body), '');
   }
 
-  lines.push(FUNDING_HEADING);
-  lines.push(...indent([FUNDING_IS_NOT_SCORED, ...alignedRows(model.funding)]), '');
+  lines.push(m.summary.fundingHeading);
+  lines.push(...indent([m.summary.fundingIsNotScored, ...alignedRows(model.funding, m)]), '');
 
-  lines.push(NOTES_HEADING);
+  lines.push(m.summary.notesHeading);
   lines.push(
     ...indent([
-      NOTES_NO_HEADING,
+      m.summary.notesNoHeading,
       ...indent(model.noNotes),
-      NOTES_UNCLEAR_HEADING,
+      m.summary.notesUnclearHeading,
       ...indent(model.unclearNotes),
     ]),
   );
@@ -759,42 +720,58 @@ function textAppraisal(model: AppraisalModel): string[] {
  * the punctuation raw.
  */
 export function buildSummaryText(a: Appraisal, opts: SummaryOptions): string {
-  const lines: string[] = [title(a), citationLine(a.citation, a.pmid, plainLink), ''];
+  const locale = opts.locale ?? 'en';
+  const m = messagesFor(locale);
+  const t = m.summary;
+  const lines: string[] = [title(a, m), citationLine(a.citation, a.pmid, plainLink, m), ''];
 
   lines.push(
     ...textSection(
-      'CLINICAL QUESTION (PICO)',
-      alignedRows(picoRows(a).map((row) => ({ label: row.label, value: cell(row.value) }))),
+      t.textHeading(t.picoHeading),
+      alignedRows(
+        picoRows(a, m).map((row) => ({ label: row.label, value: cell(row.value) })),
+        m,
+      ),
     ),
   );
   lines.push('');
 
-  const subtype = subtypeLine(a);
+  const subtype = subtypeLine(a, m);
   lines.push(
-    ...textSection('STUDY DESIGN', [
-      designHeadline(a),
+    ...textSection(t.textHeading(t.designHeading), [
+      designHeadline(a, m),
       ...(subtype === null ? [] : [subtype]),
-      detectionLine(a),
+      detectionLine(a, m),
     ]),
   );
   lines.push('');
 
-  const keyResults = alignedRows(keyResultRows(a.numbers));
-  const notes = numberNotes(a);
-  if (notes.length > 0) keyResults.push(NUMBER_NOTES_HEADING, ...indent(notes));
-  lines.push(...textSection('KEY RESULTS', keyResults));
+  const keyResults = alignedRows(keyResultRows(a.numbers, m), m);
+  const notes = numberNotes(a, m);
+  if (notes.length > 0) keyResults.push(t.numberNotesHeading, ...indent(notes));
+  lines.push(...textSection(t.textHeading(t.resultsHeading), keyResults));
   lines.push('');
 
-  lines.push(...textSection(APPRAISAL_HEADING.toUpperCase(), textAppraisal(appraisalModel(a))));
+  lines.push(
+    ...textSection(
+      t.textHeading(t.appraisalHeading),
+      textAppraisal(appraisalModel(a, m, locale), m),
+    ),
+  );
   lines.push('');
 
   const bottomLine = a.bottomLine.trim();
-  lines.push(...textSection('BOTTOM LINE', bottomLine === '' ? [] : bottomLine.split('\n')));
+  lines.push(
+    ...textSection(
+      t.textHeading(t.bottomLineHeading),
+      bottomLine === '' ? [] : bottomLine.split('\n'),
+    ),
+  );
   lines.push('');
 
-  lines.push(...textSection('DISCUSSION QUESTIONS', discussionLines(a)));
+  lines.push(...textSection(t.textHeading(t.discussionHeading), discussionLines(a)));
   lines.push('');
 
-  lines.push(disclaimer(opts));
+  lines.push(disclaimer(opts, m));
   return `${lines.join('\n')}\n`;
 }
