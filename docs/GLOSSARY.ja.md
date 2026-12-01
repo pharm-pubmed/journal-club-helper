@@ -2,7 +2,7 @@
 
 The Japanese UI, checklists and summary use these terms. Keep them consistent: change a term here first, then everywhere it appears. EBM terms follow common Japanese usage in pharmacy and medical education. Where two are common, the first is used, and the other may appear once in parentheses on first use.
 
-**Status:** draft, not yet reviewed by the owner. The checklist and caveat terms are reviewed when their translation lands.
+**Status:** reviewed by the owner on 2026-12-01, together with the Japanese checklists (#82). Change a term here first, then everywhere it appears.
 
 | English                                             | 日本語                                   | Note                                                                                                 |
 | --------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
