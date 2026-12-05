@@ -147,7 +147,7 @@ export const ja: Messages = {
     subtypeLineFallback: (subtype: string) => `${subtype} デザイン`,
     designWithSubtype: (design: string, subtype: string) => `${design}（${subtype}）`,
     confidence: {
-      high: '文献の種類（publication type）から判定',
+      high: '文献の種類から判定',
       medium: '抄録の語句から判定',
       low: '判定できず',
     },
@@ -452,7 +452,7 @@ export const ja: Messages = {
       // Unknown to this catalog: the English says more than a guess would.
       return message;
     },
-    noDifference: (arr: string) => `差なし（ARR ${arr}）`,
+    noDifference: (arr: string) => `点推定値に差なし（ARR ${arr}）`,
     // Spaced, so the crossing form does not read as one continuous range.
     rangeTo: ' 〜 ',
     nntWithCi: (head: string, interval: string) => `${head}（95% 信頼区間 ${interval}）`,
@@ -461,7 +461,7 @@ export const ja: Messages = {
     oddsRatioWarning:
       '対照群のイベント発生率が高い場合（おおむね 10〜20% 超）、オッズ比はリスクの変化を大きく見せます。',
     hazardRatioWarning:
-      'ハザード比を累積の発生率に当てはめるのは近似です。対照群イベント発生率は、試験と同じ追跡期間のものである必要があります。',
+      'ハザード比を累積の発生率に当てはめるのは近似です。想定する時間軸を、対照群イベント発生率の時間軸と一致させる必要があります。',
     caseControlCaveat:
       '症例対照研究はアウトカムをもとに対象を選ぶため、症例群と対照群で曝露のあった人の割合はリスクではなく、そこから ARR、NNT、NNH は読み取れません。成り立つのは、研究が報告するオッズ比を、自分で選んだ基準のリスクに当てはめる方法です。',
     crossSectionalCaveat:
@@ -528,9 +528,10 @@ export const ja: Messages = {
     applicabilityIsNotValidity:
       '適用可能性は内的妥当性とは別の問題です。申し分なく実施された試験でも目の前の患者に当てはまらないことがあり、方法論に弱点のある試験でもまさに目の前の患者についての試験であることがあります。以下は、研究の実施方法についての判定ではありません。',
     fundingIsNotScored:
-      '事実として記録し、評価には含めません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。',
+      '事実として記録するもので、判定（はい／いいえ／不明）は付けません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。',
     notRecorded: '記録なし。',
-    notesNoHeading: '「いいえ」と答えた項目（研究やその適合性について、読み手が下した判断）：',
+    notesNoHeading:
+      '「いいえ」と答えた項目（研究について、または目の前の患者への当てはまりについて、読み手が下した判断）：',
     notesUnclearHeading:
       '「不明」と答えた項目（用いた資料ではこれらに答えが出ないということであり、研究に不利な所見ではありません）：',
     etAl: 'et al',
@@ -559,13 +560,17 @@ export const ja: Messages = {
     picoColumns: ['要素', '内容'],
     designHeading: '研究デザイン',
     resultsHeading: '主な結果',
-    bottomLineHeading: '結論',
+    bottomLineHeading: '結論（自分の言葉で）',
     discussionHeading: '議論したい問い',
     appraisalColumns: ['#', '項目', '判定'],
     textHeading: (heading: string) => `【${heading}】`,
     verdictLine: (verdict: string) => `判定：${verdict}`,
-    period: '。',
-    sentenceEnd: /[.!?。！？]$/,
+    // A sentence the reader wrote in English keeps English punctuation, and one
+    // already closed in either script is left alone.
+    endSentence: (text: string) => {
+      if (/[.!?。！？．…」』]$/.test(text)) return text;
+      return /[\x21-\x7e]$/.test(text) ? `${text}.` : `${text}。`;
+    },
     // Japanese runs sentences on without a space, except after a sentence the
     // reader typed in English.
     joinSentences: (parts: string[]) =>
@@ -577,7 +582,7 @@ export const ja: Messages = {
     labelled: (label: string, value: string) => `${label}：${value}`,
     labelColon: '：',
     disclaimer: (product: string) =>
-      `${product} を用いて学習目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`,
+      `${product} を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`,
   },
 
   pageButton: {

@@ -536,9 +536,8 @@ export const en = {
     /** Plain-text headings: the Markdown ones in capitals, where the script has them. */
     textHeading: (heading: string) => heading.toUpperCase(),
     verdictLine: (verdict: string) => `Verdict: ${verdict}`,
-    /** Ends a sentence that arrives unpunctuated: a warning, a note, a citation part. */
-    period: '.',
-    sentenceEnd: /[.!?]$/,
+    /** Ends a sentence that arrives unpunctuated: a warning or a note. */
+    endSentence: (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`),
     joinSentences: (parts: string[]) => parts.join(' '),
     /** `Label: value`, and the colon alone for the padded plain-text columns. */
     labelled: (label: string, value: string) => `${label}: ${value}`,

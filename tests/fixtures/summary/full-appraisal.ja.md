@@ -17,7 +17,7 @@ Smith J, Okafor A, Lindqvist P, et al. N Engl J Med. 2024. PMID [38123456](https
 
 並行群間デザイン
 
-文献の種類（publication type）から判定。根拠：Randomized Controlled Trial（文献の種類）、randomly assigned（抄録の語句）。
+文献の種類から判定。根拠：Randomized Controlled Trial（文献の種類）、randomly assigned（抄録の語句）。
 
 ## 主な結果
 
@@ -56,7 +56,7 @@ Smith J, Okafor A, Lindqvist P, et al. N Engl J Med. 2024. PMID [38123456](https
 
 ### 資金提供と利益相反
 
-事実として記録し、評価には含めません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。
+事実として記録するもので、判定（はい／いいえ／不明）は付けません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。
 
 - 資金提供者：Medical Research Council
 - スポンサーまたは資金提供者の役割：No role in design, analysis or the decision to publish.
@@ -65,7 +65,7 @@ Smith J, Okafor A, Lindqvist P, et al. N Engl J Med. 2024. PMID [38123456](https
 
 ### 指摘した項目についてのメモ
 
-「いいえ」と答えた項目（研究やその適合性について、読み手が下した判断）：
+「いいえ」と答えた項目（研究について、または目の前の患者への当てはまりについて、読み手が下した判断）：
 
 - 項目 4：Open label. Mortality is a hard endpoint, so this matters less here than it would for a symptom score.
 - 項目 8：（メモなし）
@@ -74,7 +74,7 @@ Smith J, Okafor A, Lindqvist P, et al. N Engl J Med. 2024. PMID [38123456](https
 
 - 項目 2：The abstract says "randomly assigned" and nothing about who held the sequence. たいていは本文が必要です。抄録にここまで書かれることはまれです。
 
-## 結論
+## 結論（自分の言葉で）
 
 A 10 percentage point difference in 90-day mortality is large for this population, and the trial was stopped early at an interim look, so the estimate is probably optimistic. I would read the methods before taking the size of the effect at face value.
 
@@ -84,4 +84,4 @@ A 10 percentage point difference in 90-day mortality is large for this populatio
 2.
 3.
 
-Journal Club Helper を用いて学習目的で作成しました。内容は必ず論文の本文と照らし合わせてください。
+Journal Club Helper を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。

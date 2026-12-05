@@ -121,7 +121,7 @@ PubMed の抄録ページに張り付き、臨床家（レジデント・薬剤�
   6. Bottom line（ユーザー入力の 1〜2 文。空なら空欄のまま出す。生成しない）
   7. Discussion questions（v0.2 の AI 機能。無料版は空欄テンプレ）
 - 形式: Markdown（見出し・表）、プレーンテキスト、`.md` ダウンロード
-- 免責を末尾に固定で 1 行: `Generated with <name> for educational purposes. Verify against the full text.`
+- 免責を末尾に固定で 1 行: `Generated with <name> for educational purposes. Verify against the full text.`（日本語の要約では `<name> を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`、#82）
 
 ### 4.6 保存
 

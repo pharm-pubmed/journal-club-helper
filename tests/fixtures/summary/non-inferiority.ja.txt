@@ -10,7 +10,7 @@ Tanaka R, Oyelaran B, Petrov I, et al. Lancet Infect Dis. 2024. PMID 99999999 (h
 【研究デザイン】
   ランダム化比較試験
   非劣性デザイン
-  文献の種類（publication type）から判定。根拠：Randomized Controlled Trial（文献の種類）、non-inferiority margin（抄録の語句）。
+  文献の種類から判定。根拠：Randomized Controlled Trial（文献の種類）、non-inferiority margin（抄録の語句）。
 
 【主な結果】
   この吟味では絶対効果を計算していません。
@@ -55,14 +55,14 @@ Tanaka R, Oyelaran B, Petrov I, et al. Lancet Infect Dis. 2024. PMID 99999999 (h
         判定：いいえ
 
   資金提供と利益相反
-    事実として記録し、評価には含めません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。
+    事実として記録するもので、判定（はい／いいえ／不明）は付けません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。
     資金提供者：                      Meridian Therapeutics
     スポンサーまたは資金提供者の役割：記録なし。
     申告された著者の利益相反：        Two authors are employees of the funder.
     情報の出典：                      記録なし。
 
   指摘した項目についてのメモ
-    「いいえ」と答えた項目（研究やその適合性について、読み手が下した判断）：
+    「いいえ」と答えた項目（研究について、または目の前の患者への当てはまりについて、読み手が下した判断）：
       項目 6：The symptom diary was completed by unblinded participants, and the endpoint is entirely self-reported.
       項目 12：The abstract concludes the drug is non-inferior for preventing severe disease or death, but no participant in either arm reached either outcome.
       項目 13：Everyone enrolled was under 65 and free of chronic illness, which is not the group we prescribe this to.
@@ -76,7 +76,7 @@ Tanaka R, Oyelaran B, Petrov I, et al. Lancet Infect Dis. 2024. PMID 99999999 (h
       項目 10：たいていはプロトコル、統計解析計画書、または試験登録が必要です。
       項目 11：たいていは本文が必要です。抄録にここまで書かれることはまれです。
 
-【結論】
+【結論（自分の言葉で）】
   Non-inferiority was met for time to sustained symptom resolution and for nothing else. No participant in either arm died or progressed to severe disease, so the severe-disease claim in the abstract rests on no events at all. I would not repeat it.
 
 【議論したい問い】
@@ -84,4 +84,4 @@ Tanaka R, Oyelaran B, Petrov I, et al. Lancet Infect Dis. 2024. PMID 99999999 (h
   2.
   3.
 
-Journal Club Helper を用いて学習目的で作成しました。内容は必ず論文の本文と照らし合わせてください。
+Journal Club Helper を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。

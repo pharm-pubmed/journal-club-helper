@@ -94,6 +94,7 @@ describe('the catalogs', () => {
       'labels.concept': ['allocation-concealment'],
       'summary.joinSentences': [['あ。', 'い。']],
       'summary.textHeading': ['Key results'],
+      'summary.endSentence': ['盲検化なし'],
       'numbers.thrown': ['controlEvents (12) cannot exceed controlTotal (10)'],
       'numbers.nntWithCi': ['NNT 3', '2–5'],
       'pico.markTitle': ['Population', 'numeric result', ['Outcome']],

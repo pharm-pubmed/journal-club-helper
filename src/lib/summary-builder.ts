@@ -37,9 +37,9 @@
  * cross-sectional study carries the caveat from design-caveats.ts, so it
  * cannot leave the room looking like a risk difference.
  *
- * Pure module: no chrome.*, no DOM. `src/ui/labels.ts` is imported for the
- * user-facing names, which is data only — keeping one copy of "Randomized
- * controlled trial" for the panel and the export.
+ * Pure module: no chrome.*, no DOM. The names and sentences come from the
+ * catalogs in src/locales, the same ones the panel reads, so "Randomized
+ * controlled trial" has one copy per language (#82).
  */
 import { getChecklist, itemsInSection, needsMoreThan } from './checklist-schema';
 import { resultCaveat } from './design-caveats';
@@ -172,7 +172,7 @@ function formatFixed(value: number): string {
 
 /** Warnings and notes arrive unpunctuated; an export reads as prose. */
 function endWithPeriod(text: string, m: Messages): string {
-  return m.summary.sentenceEnd.test(text) ? text : `${text}${m.summary.period}`;
+  return m.summary.endSentence(text);
 }
 
 /** A citation keeps the bibliographic punctuation in every language. */
