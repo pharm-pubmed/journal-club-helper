@@ -473,6 +473,79 @@ export const en = {
     cebm: 'CEBM Oxford: number needed to treat',
   },
 
+  summary: {
+    /** Spec §4.5: asserts something about the paper, so only when a ratio was recorded. */
+    absoluteEffectMissing: 'Absolute effect not reported in the abstract.',
+    absoluteEffectNotCalculated: 'Absolute effect not calculated in this appraisal.',
+    untitled: 'Untitled',
+    noCitation: 'Citation not recorded.',
+    noNote: '(no note)',
+    nothingFlagged: 'None.',
+    numberNotesHeading: 'Notes on these numbers:',
+    setManually: 'Set manually.',
+    notDetected:
+      'No design was detected from the publication type or the abstract keywords, so the general checklist is used below.',
+    noItems: 'No items in this part of the checklist.',
+    appraisalHeading: 'Critical appraisal',
+    fundingHeading: 'Funding & conflicts',
+    notesHeading: 'Notes on flagged items',
+    appraisedFrom: (scope: string) => `Appraised from: ${scope}.`,
+    unclearIsALimit:
+      'An Unclear verdict means the source above does not settle that question: it records a limit on what the reader could check, not a fault found in the study. Where an item was checked against a different document, that source is shown beside its verdict.',
+    groupIsAdditional:
+      'These checks are additional. Every item under Internal validity still applies to this trial; nothing above is replaced or relaxed by what follows.',
+    nonInferiorityCaution:
+      'Carry this result no further than the outcome it was tested on. A non-inferiority finding belongs to one pre-specified endpoint and one pre-specified margin: it is not a finding of equivalence, it is not a finding of superiority, and it says nothing about any other endpoint. An outcome that was not part of that pre-specified test carries no non-inferiority claim, however few events it recorded; where an outcome had no events in either arm, check what was pre-specified and how precise the estimate is before reading anything into it.',
+    applicabilityIsNotValidity:
+      'Applicability is not internal validity. A trial can be conducted impeccably and still not transfer to the patient in front of you, and a trial with real methodological weaknesses can still be about exactly your patient. Nothing below is a verdict on how the study was run.',
+    fundingIsNotScored:
+      'Recorded as fact, never scored. Industry funding is not by itself a source of bias, and a field left blank means nothing was recorded here — not that there was nothing to record.',
+    notRecorded: 'Not recorded.',
+    notesNoHeading:
+      'Items answered No — judgements the reader made, about the study or about its fit:',
+    notesUnclearHeading:
+      'Items answered Unclear — the source used does not settle these, which is not a finding against the study:',
+    etAl: 'et al',
+    subtypeSetManually: (label: string) => `${label} (set manually)`,
+    detected: (source: string, evidence: string | null) =>
+      evidence === null ? `${source}.` : `${source}. Evidence: ${evidence}.`,
+    evidenceItem: (value: string, kind: string) => `${value} (${kind})`,
+    evidenceJoin: ', ',
+    relativeEffect: (measure: string, estimate: string, ci: string | null) =>
+      `${measure} ${estimate}${ci === null ? '' : ` (95% CI ${ci})`}`,
+    ari: 'ARI (absolute risk increase)',
+    arr: 'ARR (absolute risk reduction)',
+    rri: 'RRI (relative risk increase)',
+    rrr: 'RRR (relative risk reduction)',
+    percentagePoints: (value: string) => `${value} percentage points`,
+    withCi: (point: string, low: string, high: string) => `${point} (95% CI ${low} to ${high})`,
+    notCalculable: 'not calculable (no events in the control group)',
+    reportedRelativeEffect: 'Reported relative effect',
+    cerAssumed: 'CER (assumed control event rate)',
+    cer: 'CER (control event rate)',
+    eer: 'EER (experimental event rate)',
+    withSource: (verdict: string, source: string) => `${verdict} (source: ${source})`,
+    item: (position: number, text: string) => `Item ${position}: ${text}`,
+    picoHeading: 'Clinical question (PICO)',
+    picoColumns: ['Element', 'Detail'],
+    designHeading: 'Study design',
+    resultsHeading: 'Key results',
+    bottomLineHeading: 'Bottom line',
+    discussionHeading: 'Discussion questions',
+    appraisalColumns: ['#', 'Item', 'Verdict'],
+    /** Plain-text headings: the Markdown ones in capitals, where the script has them. */
+    textHeading: (heading: string) => heading.toUpperCase(),
+    verdictLine: (verdict: string) => `Verdict: ${verdict}`,
+    /** Ends a sentence that arrives unpunctuated: a warning or a note. */
+    endSentence: (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`),
+    joinSentences: (parts: string[]) => parts.join(' '),
+    /** `Label: value`, and the colon alone for the padded plain-text columns. */
+    labelled: (label: string, value: string) => `${label}: ${value}`,
+    labelColon: ':',
+    disclaimer: (product: string) =>
+      `Generated with ${product} for educational purposes. Verify against the full text.`,
+  },
+
   pageButton: {
     label: 'Journal Club',
     title: 'Open the critical appraisal panel',

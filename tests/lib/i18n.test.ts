@@ -75,6 +75,9 @@ describe('the catalogs', () => {
       'n / N',
       'ARR = CER − EER',
       'RRR = ARR ÷ CER',
+      // Bibliographic and table notation shared by both summaries.
+      'et al',
+      '#',
     ]);
     for (const text of strings) {
       expect(text.trim()).not.toBe('');
@@ -89,6 +92,9 @@ describe('the catalogs', () => {
     const argsFor: Record<string, unknown[]> = {
       'labels.subtypeLineFallback': ['factorial'],
       'labels.concept': ['allocation-concealment'],
+      'summary.joinSentences': [['あ。', 'い。']],
+      'summary.textHeading': ['Key results'],
+      'summary.endSentence': ['盲検化なし'],
       'numbers.thrown': ['controlEvents (12) cannot exceed controlTotal (10)'],
       'numbers.nntWithCi': ['NNT 3', '2–5'],
       'pico.markTitle': ['Population', 'numeric result', ['Outcome']],

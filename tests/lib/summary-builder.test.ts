@@ -1039,3 +1039,103 @@ describe('the disclaimer', () => {
     ).toBe(true);
   });
 });
+
+/* ---------------------------------------------------------- Japanese (#82) */
+
+describe('the summary in Japanese', () => {
+  const JA = { ...OPTS, locale: 'ja' as const };
+
+  it('matches the golden files for a full appraisal', () => {
+    expectGolden('full-appraisal.ja.md', buildSummaryMarkdown(fullAppraisal(), JA));
+    expectGolden('full-appraisal.ja.txt', buildSummaryText(fullAppraisal(), JA));
+  });
+
+  it('matches the golden files for a non-inferiority appraisal', () => {
+    expectGolden('non-inferiority.ja.md', buildSummaryMarkdown(nonInferiorityAppraisal(), JA));
+    expectGolden('non-inferiority.ja.txt', buildSummaryText(nonInferiorityAppraisal(), JA));
+  });
+
+  it('matches the golden files for an empty appraisal', () => {
+    expectGolden('empty-appraisal.ja.md', buildSummaryMarkdown(emptyAppraisal(), JA));
+    expectGolden('empty-appraisal.ja.txt', buildSummaryText(emptyAppraisal(), JA));
+  });
+
+  // The paths the full appraisal does not take: a ratio with and without a
+  // baseline risk, a harm, and case-control results with their caveat.
+  it.each([
+    ['ratio-only', ratioOnlyAppraisal],
+    ['ratio-with-acr', ratioWithAcrAppraisal],
+    ['harm', harmAppraisal],
+    ['case-control-counts', caseControlCountsAppraisal],
+    ['case-control-ratio', caseControlRatioAppraisal],
+  ] as const)('matches the golden file for %s', (name, make) => {
+    expectGolden(`${name}.ja.md`, buildSummaryMarkdown(make(), JA));
+  });
+
+  /** Everything in an appraisal that the reader typed or the paper supplied. */
+  function theirWords(a: Appraisal): string[] {
+    const notes = Object.values(a.validity).flatMap((byItem) =>
+      Object.values(byItem).map((answer) => answer.note),
+    );
+    return [
+      a.citation.title,
+      ...a.citation.authors,
+      a.citation.journal,
+      a.citation.doi ?? '',
+      ...Object.values(a.pico),
+      ...notes,
+      ...Object.values(a.info),
+      a.bottomLine,
+      ...a.discussionQuestions,
+      ...(a.designDetected?.evidence.map((item) => item.value) ?? []),
+    ]
+      .map((text) => text.replace(/\s+/g, ' ').trim())
+      .filter((text) => text !== '')
+      .sort((x, y) => y.length - x.length);
+  }
+
+  /** Notation a Japanese summary keeps on purpose: abbreviations and identifiers. */
+  const LATIN_ALLOWED = new Set(
+    'PMID DOI et al NNT NNH NNTB NNTH ARR ARI RRR RRI CER EER CI RR HR OR PICO Journal Club Helper'.split(
+      ' ',
+    ),
+  );
+
+  // Whatever the reader or the paper wrote may be English; nothing else may.
+  it.each([
+    ['full', fullAppraisal],
+    ['non-inferiority', nonInferiorityAppraisal],
+    ['empty', emptyAppraisal],
+    ['ratio-only', ratioOnlyAppraisal],
+    ['ratio-with-acr', ratioWithAcrAppraisal],
+    ['harm', harmAppraisal],
+    ['case-control-counts', caseControlCountsAppraisal],
+    ['case-control-ratio', caseControlRatioAppraisal],
+  ] as const)('writes no English of its own: %s', (_name, make) => {
+    const appraisal = make();
+    for (const build of [buildSummaryMarkdown, buildSummaryText]) {
+      let out = build(appraisal, JA).replace(/https?:\/\/\S+/g, ' ');
+      for (const words of theirWords(appraisal)) out = out.split(words).join(' ');
+      const stray = (out.match(/[A-Za-z]{2,}/g) ?? []).filter((word) => !LATIN_ALLOWED.has(word));
+      expect(stray).toEqual([]);
+    }
+  });
+
+  it('closes a note in the script it was written in', () => {
+    const appraisal = fullAppraisal();
+    const byItem = Object.values(appraisal.validity)[0]!;
+    const id = Object.keys(byItem)[0]!;
+    byItem[id] = { verdict: 'no', note: 'Open label', source: null };
+    const md = buildSummaryMarkdown(appraisal, JA);
+    expect(md).toContain('Open label.');
+    expect(md).not.toContain('Open label。');
+    byItem[id] = { verdict: 'no', note: '盲検化なし', source: null };
+    expect(buildSummaryMarkdown(appraisal, JA)).toContain('盲検化なし。');
+  });
+
+  it('keeps the English summary when no language is given', () => {
+    expect(buildSummaryMarkdown(fullAppraisal(), OPTS)).toBe(
+      buildSummaryMarkdown(fullAppraisal(), { ...OPTS, locale: 'en' }),
+    );
+  });
+});

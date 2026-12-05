@@ -309,7 +309,7 @@ Still not read after #49: a count with words between it and the slash, such as D
 
 - **Two pages can overwrite each other's settings change.** The language and the usage counters share one `settings` record, and each page does read-modify-write on it. `incrementCounter` queues only within its own page. If the side panel counts at the same moment the options page saves a language, one of the two changes can be lost. The window is milliseconds, and choosing the language again fixes it.
 - **The e2e browser is pinned to English** with `--lang` (Windows) and `LANGUAGE`/`LANG` (Linux). Playwright sets en-US only on the pages it opens, not on the side panel. Unverified on macOS, where the system language may win.
-- **Page languages for screen readers.** Until the tab bodies, the checklists and the summary are translated, a Japanese page carries `lang="ja"` over English text.
+- **Text the extension does not write stays as it was.** The PubMed record (title, abstract, publication types) and whatever the reader typed are shown and exported unchanged, so a Japanese page or summary can carry English passages. They are not marked with `lang="en"`.
 
 **#77**, found in the v0.3.0 QA pass: on a harm result the Numbers tab labels the effect row ARI and shows it positive, but the CI row below still reads `95% CI for the ARR` with negative values (`-5.0 to -4.3 points` for D's NNH 22). The export shows the same interval as a positive ARI CI. The numbers are right; only the panel's label and sign disagree with the export.
 

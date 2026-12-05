@@ -147,7 +147,7 @@ export const ja: Messages = {
     subtypeLineFallback: (subtype: string) => `${subtype} デザイン`,
     designWithSubtype: (design: string, subtype: string) => `${design}（${subtype}）`,
     confidence: {
-      high: '文献の種類（publication type）から判定',
+      high: '文献の種類から判定',
       medium: '抄録の語句から判定',
       low: '判定できず',
     },
@@ -452,7 +452,7 @@ export const ja: Messages = {
       // Unknown to this catalog: the English says more than a guess would.
       return message;
     },
-    noDifference: (arr: string) => `差なし（ARR ${arr}）`,
+    noDifference: (arr: string) => `点推定値に差なし（ARR ${arr}）`,
     // Spaced, so the crossing form does not read as one continuous range.
     rangeTo: ' 〜 ',
     nntWithCi: (head: string, interval: string) => `${head}（95% 信頼区間 ${interval}）`,
@@ -461,7 +461,7 @@ export const ja: Messages = {
     oddsRatioWarning:
       '対照群のイベント発生率が高い場合（おおむね 10〜20% 超）、オッズ比はリスクの変化を大きく見せます。',
     hazardRatioWarning:
-      'ハザード比を累積の発生率に当てはめるのは近似です。対照群イベント発生率は、試験と同じ追跡期間のものである必要があります。',
+      'ハザード比を累積の発生率に当てはめるのは近似です。想定する時間軸を、対照群イベント発生率の時間軸と一致させる必要があります。',
     caseControlCaveat:
       '症例対照研究はアウトカムをもとに対象を選ぶため、症例群と対照群で曝露のあった人の割合はリスクではなく、そこから ARR、NNT、NNH は読み取れません。成り立つのは、研究が報告するオッズ比を、自分で選んだ基準のリスクに当てはめる方法です。',
     crossSectionalCaveat:
@@ -501,6 +501,88 @@ export const ja: Messages = {
       'これらの数値は研究の対象集団についてのもので、目の前の 1 人の患者さんについてではありません。論文を読むための補助であり、治療の推奨ではありません。',
     cochrane: 'Cochrane Handbook 第 12 章 §12.5',
     cebm: 'CEBM Oxford：治療必要数（NNT）',
+  },
+
+  summary: {
+    absoluteEffectMissing: '抄録には絶対効果が報告されていません。',
+    absoluteEffectNotCalculated: 'この吟味では絶対効果を計算していません。',
+    untitled: 'タイトルなし',
+    noCitation: '書誌情報は記録されていません。',
+    noNote: '（メモなし）',
+    nothingFlagged: 'なし。',
+    numberNotesHeading: '数値についての注意：',
+    setManually: '手動で設定。',
+    notDetected:
+      '文献の種類からも抄録の語句からも研究デザインを判定できなかったため、以下では汎用チェックリストを用いています。',
+    noItems: 'チェックリストのこの部分には項目がありません。',
+    appraisalHeading: '批判的吟味',
+    fundingHeading: '資金提供と利益相反',
+    notesHeading: '指摘した項目についてのメモ',
+    appraisedFrom: (scope: string) => `吟味に用いた資料：${scope}。`,
+    unclearIsALimit:
+      '「不明」の判定は、上の資料ではその問いに答えが出ないことを意味します。読み手が確認できた範囲の限界を記録したものであり、研究に欠点が見つかったという意味ではありません。項目を別の資料で確認した場合は、その資料を判定の横に示しています。',
+    groupIsAdditional:
+      'これらは追加の確認項目です。内的妥当性の項目はすべてこの試験にも当てはまり、以下の内容によって上の項目が置き換えられたり緩められたりすることはありません。',
+    nonInferiorityCaution:
+      'この結果は、検定されたアウトカムを超えて広げないでください。非劣性の所見は、事前に規定された 1 つのエンドポイントと 1 つのマージンについてのものです。同等性の所見でも優越性の所見でもなく、ほかのエンドポイントについては何も述べていません。事前に規定された検定に含まれていなかったアウトカムは、イベントがどれほど少なくても非劣性を主張する根拠になりません。両群ともイベントがなかったアウトカムについては、何かを読み取る前に、何が事前に規定されていたか、推定値の精度がどの程度かを確認してください。',
+    applicabilityIsNotValidity:
+      '適用可能性は内的妥当性とは別の問題です。申し分なく実施された試験でも目の前の患者に当てはまらないことがあり、方法論に弱点のある試験でもまさに目の前の患者についての試験であることがあります。以下は、研究の実施方法についての判定ではありません。',
+    fundingIsNotScored:
+      '事実として記録するもので、判定（はい／いいえ／不明）は付けません。企業からの資金提供はそれ自体ではバイアスの原因ではありません。空欄は、ここに何も記録しなかったことを意味し、記録すべきことがなかったという意味ではありません。',
+    notRecorded: '記録なし。',
+    notesNoHeading:
+      '「いいえ」と答えた項目（研究について、または目の前の患者への当てはまりについて、読み手が下した判断）：',
+    notesUnclearHeading:
+      '「不明」と答えた項目（用いた資料ではこれらに答えが出ないということであり、研究に不利な所見ではありません）：',
+    etAl: 'et al',
+    subtypeSetManually: (label: string) => `${label}（手動で設定）`,
+    detected: (source: string, evidence: string | null) =>
+      evidence === null ? `${source}。` : `${source}。根拠：${evidence}。`,
+    evidenceItem: (value: string, kind: string) => `${value}（${kind}）`,
+    evidenceJoin: '、',
+    relativeEffect: (measure: string, estimate: string, ci: string | null) =>
+      `${measure} ${estimate}${ci === null ? '' : `（95% 信頼区間 ${ci}）`}`,
+    ari: '絶対リスク増加（ARI）',
+    arr: '絶対リスク減少（ARR）',
+    rri: '相対リスク増加（RRI）',
+    rrr: '相対リスク減少（RRR）',
+    percentagePoints: (value: string) => `${value} パーセントポイント`,
+    withCi: (point: string, low: string, high: string) =>
+      `${point}（95% 信頼区間 ${low} から ${high}）`,
+    notCalculable: '計算できません（対照群にイベントがありません）',
+    reportedRelativeEffect: '報告された相対効果',
+    cerAssumed: '想定した対照群イベント発生率（CER）',
+    cer: '対照群イベント発生率（CER）',
+    eer: '介入群イベント発生率（EER）',
+    withSource: (verdict: string, source: string) => `${verdict}（資料：${source}）`,
+    item: (position: number, text: string) => `項目 ${position}：${text}`,
+    picoHeading: '臨床疑問（PICO）',
+    picoColumns: ['要素', '内容'],
+    designHeading: '研究デザイン',
+    resultsHeading: '主な結果',
+    bottomLineHeading: '結論（自分の言葉で）',
+    discussionHeading: '議論したい問い',
+    appraisalColumns: ['#', '項目', '判定'],
+    textHeading: (heading: string) => `【${heading}】`,
+    verdictLine: (verdict: string) => `判定：${verdict}`,
+    // A sentence the reader wrote in English keeps English punctuation, and one
+    // already closed in either script is left alone.
+    endSentence: (text: string) => {
+      if (/[.!?。！？．…」』]$/.test(text)) return text;
+      return /[\x21-\x7e]$/.test(text) ? `${text}.` : `${text}。`;
+    },
+    // Japanese runs sentences on without a space, except after a sentence the
+    // reader typed in English.
+    joinSentences: (parts: string[]) =>
+      parts.reduce(
+        (joined, part) =>
+          joined === '' ? part : `${joined}${/[\x21-\x7e]$/.test(joined) ? ' ' : ''}${part}`,
+        '',
+      ),
+    labelled: (label: string, value: string) => `${label}：${value}`,
+    labelColon: '：',
+    disclaimer: (product: string) =>
+      `${product} を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`,
   },
 
   pageButton: {

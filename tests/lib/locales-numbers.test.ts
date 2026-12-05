@@ -45,7 +45,7 @@ describe('the Numbers tab in Japanese', () => {
   });
 
   it('says "no difference" in the reader’s language and leaves NNT text as it is', () => {
-    expect(localizedNnt(fromRates(0.2, 0.2), ja)).toBe('差なし（ARR 0.0%）');
+    expect(localizedNnt(fromRates(0.2, 0.2), ja)).toBe('点推定値に差なし（ARR 0.0%）');
     expect(localizedNnt(fromRates(0.2, 0.2), en)).toBe('No difference (ARR 0.0%)');
     expect(localizedNnt(fromRates(0.773, 0.674), ja)).toBe('NNT 11');
     const crossing = fromCounts(10, 100, 11, 100);
