@@ -204,7 +204,7 @@ Written before the first submission, so each step is a plan, not yet a record. C
 **Each release:**
 
 1. Set the version in `package.json`. The store rejects a package whose version is not higher than the one it already has.
-2. If the UI changed where the screenshots show it, or the icon changed, run `pnpm store:assets` and look at every image. Commit what changed. This comes before the zip, because it rewrites `src/public/icon/`.
+2. If the UI changed where the screenshots show it, or the icon changed, run `pnpm store:assets` and `pnpm store:assets:ja` (#82) and look at every image. Commit what changed. This comes before the zip, because it rewrites `src/public/icon/`.
 3. If the manifest changed, update `CHROMEWEBSTORE.md` in the same commit. Update `docs/PRIVACY.md` and the data-use answers in `CHROMEWEBSTORE.md` whenever what is **stored** or **sent** changes, for example an API key or a licence in settings. Publish the policy before the release goes live.
 4. `main` is green at the release commit. Build the zip there and put it on a draft pre-release, as in v0.1 step 3.
 5. Run `docs/QA.md` against that zip. Run `pnpm test:e2e:live` once as well. A person can get through PubMed's check in it (§4, row 3, passed 2026-11-15); if the check ever stops letting them through, record that in the release notes and go on, because the QA pass covers the same scenarios by hand.

@@ -31,6 +31,26 @@ export const BOTTOM_LINE =
   'How the trials differed in setting and adherence needs the full text.';
 
 /** Drops the focus ring the last field typed in would otherwise show. */
+/**
+ * The same appraisal as a Japanese reader would write it, for the Japanese
+ * store images (#82): the reader's own words in Japanese, the paper's numbers
+ * unchanged.
+ */
+export const JA = {
+  pico: {
+    p: 'COVID-19 による低酸素性呼吸不全で、挿管されていない成人',
+    i: '覚醒下腹臥位（awake prone positioning）',
+    c: '通常ケア',
+    o: '気管挿管',
+  },
+  expectedNnt: 'NNT 20（95% 信頼区間 13–56）',
+  registrationNote:
+    'PROSPERO CRD42022314856 の記載あり。最終検索日（2022 年 3 月 4 日）より前に登録されたか確認する。',
+  searchNote: 'データベースは 3 つ。試験登録や未公表データへの言及なし：方法の項を確認する。',
+  bottomLine:
+    '統合された試験では覚醒下腹臥位で挿管が少なく、死亡への明らかな効果はなかった。試験ごとのセッティングやアドヒアランスの違いは本文で確認したい。',
+};
+
 export async function blur(page: Page): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }

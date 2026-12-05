@@ -1,0 +1,15 @@
+{
+  "extName": {
+    "message": "Journal Club Helper：論文の批判的吟味",
+    "description": "日本語のストアとブラウザでの名前（owner 決定 2026-12-03）。"
+  },
+  "extShortName": {
+    "message": "Journal Club Helper"
+  },
+  "extDescription": {
+    "message": "PubMed の抄録の横で論文を批判的吟味：PICO、研究デザイン、NNT／ARR、妥当性チェックリスト、抄読会用の 1 枚の要約。"
+  },
+  "actionTitle": {
+    "message": "Journal Club Helper を開く"
+  }
+}
