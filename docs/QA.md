@@ -120,6 +120,37 @@ Enter it by hand. Switch to **Counts**, then enter control `1029` / `8595` and i
 
 **F3.** Leave `Merge (recommended)` selected, press **Choose a backup file…**, and pick that file. The report reads `Imported 5 appraisals.`: merge skips only a copy that is older than the one saved here, and these are the same age. Re-opening A still shows its A4 answers.
 
+## G. Japanese (2 min, #82)
+
+Run after F, on the same profile.
+
+**G1. Switching.** In Settings, under 言語, pick 日本語. The settings page turns Japanese at once. Reload the PubMed tab of record A: the button reads `抄読会`. Click it. The header reads:
+
+- `研究デザイン: ランダム化比較試験`
+- subtype line `非劣性デザイン`
+- badge `文献の種類から判定`
+- `根拠（2）`
+
+The tabs read `PICO`, `数値`, `吟味`, `出力`.
+
+**G2. Same appraisal.** Everything from A is still there:
+
+- Population text.
+- 数値 shows `NNT 11` and the sentence `この研究では、対照ではなく介入を約 11 人に行うごとに、イベントが 1 件防がれます。`
+- 吟味 reads `13 項目中 2 項目に回答 · 不明 1`, and item 2 keeps its note.
+
+The first question reads `割付順序は、真にランダムで予測不能な方法で生成されましたか？`.
+
+**G3. Summary.** In 出力, the preview has:
+
+- `## 臨床疑問（PICO）`
+- `## 主な結果`, with `NNT 11`
+- `## 結論（自分の言葉で）`, with the bottom line exactly as typed in A5
+
+It ends with `Journal Club Helper を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`. **テキストをコピー** gives the same content with `【臨床疑問（PICO）】`-style headings.
+
+**G4. Back.** In Settings pick `English`. The open panel and the page button return to English (`Journal Club`), and A's answers are unchanged.
+
 ## Results
 
 Copy this table into the release notes.
@@ -143,6 +174,7 @@ Tester, date: <name>, <YYYY-MM-DD>
 | D1–D4 Case-control     |        |      |
 | E1–E3 Unstructured     |        |      |
 | F1–F3 Settings, backup |        |      |
+| G1–G4 Japanese         |        |      |
 
 A Fail in A1, A3, A5 or A6 blocks the release. Those steps are detection, the arithmetic, getting the summary out, and not losing work. A Fail elsewhere goes into HANDOVER §4 and the release notes, and the release can go ahead.
 
