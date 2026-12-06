@@ -433,6 +433,7 @@ export const ja: Messages = {
     points: (value: string) => `${value} パーセントポイント`,
     rrrUndefined: '定義できません（対照群にイベントがありません）',
     ciForArr: 'ARR の 95% 信頼区間',
+    ciForAri: 'ARI の 95% 信頼区間',
     ciRange: (low: string, high: string) => `${low} から ${high} パーセントポイント`,
     ratesNoCi:
       '2 つの割合には群の人数が含まれないため、この推定値には信頼区間がありません。抄録にイベント数と人数があれば、「件数」に切り替えると求められます。',

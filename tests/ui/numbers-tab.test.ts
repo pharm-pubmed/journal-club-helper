@@ -232,3 +232,60 @@ it('rewrites an error on screen when the language changes', async () => {
   }
   expect(error()).toBe('Control events is required.');
 });
+
+/* ------------------------------------------------- the interval's terms (#77) */
+
+/** The figure beside a label in the result's list. */
+function stat(label: string): string | null {
+  const dt = [...document.querySelectorAll('.numbers__stat-label')].find(
+    (node) => node.textContent === label,
+  );
+  return dt?.nextElementSibling?.textContent ?? null;
+}
+
+async function useRatio(estimate: string, low: string, high: string, acr: string) {
+  await use('odds ratio 2.25');
+  await act(() => {
+    const select = document.querySelector<HTMLSelectElement>('#jch-numbers-measure');
+    if (!select) throw new Error('no measure');
+    select.value = 'RR';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await fill('jch-numbers-estimate', estimate);
+  await fill('jch-numbers-ci-low', low);
+  await fill('jch-numbers-ci-high', high);
+  await calculateWithAcr(acr);
+}
+
+it('gives a harm result the interval of the ARI, positive, as the export does', async () => {
+  await mount('rct');
+  await useRatio('1.5', '1.2', '2', '10');
+  expect(document.querySelector('.numbers__nnt')?.textContent).toContain('NNH 20');
+  expect(stat('Absolute risk increase (ARI)')).toBe('5.0 points');
+  expect(stat('95% CI for the ARI')).toBe('2.0 to 10.0 points');
+  expect(stat('95% CI for the ARR')).toBeNull();
+
+  await switchTo('ja');
+  try {
+    expect(stat('ARI の 95% 信頼区間')).toBe('2.0 から 10.0 パーセントポイント');
+  } finally {
+    await switchTo('en');
+  }
+});
+
+it('keeps the interval of the ARR for a benefit', async () => {
+  await mount('rct');
+  await useRatio('0.5', '0.25', '0.8', '10');
+  expect(stat('Absolute risk reduction (ARR)')).toBe('5.0 points');
+  expect(stat('95% CI for the ARR')).toBe('2.0 to 7.5 points');
+  expect(stat('95% CI for the ARI')).toBeNull();
+});
+
+it('keeps the ARR and its signs when a harm interval includes zero', async () => {
+  await mount('rct');
+  await useRatio('1.5', '0.8', '2', '10');
+  expect(stat('Absolute risk increase (ARI)')).toBe('5.0 points');
+  expect(stat('95% CI for the ARR')).toBe('-10.0 to 2.0 points');
+  expect(stat('95% CI for the ARI')).toBeNull();
+  expect(resultBlock()).toContain('The 95% confidence interval for the ARR runs from -10.0 to 2.0');
+});
