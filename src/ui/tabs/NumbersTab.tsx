@@ -31,6 +31,7 @@ import { candidatesCaveat, resultCaveat } from '../../lib/design-caveats';
 import { fromCounts, fromRates, fromRatio } from '../../lib/effect-measures';
 import { extractNumberCandidates } from '../../lib/number-extractor';
 import type {
+  EffectCi,
   CalculatorMode,
   CountsInputs,
   EffectMeasures,
@@ -515,6 +516,25 @@ interface ResultPanelProps {
   caveat: string | null;
 }
 
+/**
+ * The interval under the risk-difference row, in that row's terms (#77). A harm
+ * result is shown as a positive ARI above, so its interval is flipped to match,
+ * as the export does. An interval that includes zero keeps the ARR and its
+ * signs: it spans benefit and harm, and the callout above explains it in ARR
+ * terms.
+ */
+function CiRow({ ci, harm }: { ci: EffectCi; harm: boolean }) {
+  const m = useMessages();
+  const asAri = harm && !ci.crossesInfinity;
+  const [low, high] = asAri ? [-ci.arrHigh, -ci.arrLow] : [ci.arrLow, ci.arrHigh];
+  return (
+    <>
+      <dt class="numbers__stat-label">{asAri ? m.numbers.ciForAri : m.numbers.ciForArr}</dt>
+      <dd class="numbers__stat-value">{m.numbers.ciRange(pointsText(low), pointsText(high))}</dd>
+    </>
+  );
+}
+
 function ResultPanel({ mode, result, warnings, caveat }: ResultPanelProps) {
   const m = useMessages();
   const ci = result.ci;
@@ -559,14 +579,7 @@ function ResultPanel({ mode, result, warnings, caveat }: ResultPanelProps) {
         <dt class="numbers__stat-label">{result.rrr < 0 ? m.numbers.rri : m.numbers.rrr}</dt>
         <dd class="numbers__stat-value">{rrrText(result.rrr, m)}</dd>
 
-        {ci ? (
-          <>
-            <dt class="numbers__stat-label">{m.numbers.ciForArr}</dt>
-            <dd class="numbers__stat-value">
-              {m.numbers.ciRange(pointsText(ci.arrLow), pointsText(ci.arrHigh))}
-            </dd>
-          </>
-        ) : null}
+        {ci ? <CiRow ci={ci} harm={harm} /> : null}
       </dl>
 
       {mode === 'rates' ? <p class="numbers__callout">{m.numbers.ratesNoCi}</p> : null}

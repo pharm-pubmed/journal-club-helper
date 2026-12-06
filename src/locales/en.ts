@@ -415,6 +415,7 @@ export const en = {
     points: (value: string) => `${value} points`,
     rrrUndefined: 'Not defined (no events in the control group)',
     ciForArr: '95% CI for the ARR',
+    ciForAri: '95% CI for the ARI',
     ciRange: (low: string, high: string) => `${low} to ${high} points`,
     ratesNoCi:
       'Two percentages carry no group sizes, so this estimate has no confidence interval. If the abstract gives events and participants, switch to Counts to get one.',
