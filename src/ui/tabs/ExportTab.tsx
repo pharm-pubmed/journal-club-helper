@@ -28,8 +28,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { incrementCounter } from '../../lib/counters';
+import { draftQuestions } from '../../lib/discussion-drafts';
 import { buildSummaryMarkdown, buildSummaryText } from '../../lib/summary-builder';
-import type { Appraisal } from '../../lib/types';
+import { TALK_MINUTES, type Appraisal, type TalkMinutes } from '../../lib/types';
 import type { Messages } from '../../locales';
 import { useLocale, useMessages } from '../i18n';
 import { PRODUCT_NAME } from '../labels';
@@ -125,6 +126,11 @@ export function ExportTab() {
   const markdown = useMemo(
     () => (appraisal === null ? '' : buildSummaryMarkdown(appraisal, summaryOptions)),
     [appraisal, summaryOptions],
+  );
+  // Drafts follow the answers as they change; the kept questions do not (#83).
+  const drafts = useMemo(
+    () => (appraisal === null ? [] : draftQuestions(appraisal, locale)),
+    [appraisal, locale],
   );
 
   function announce(tone: Tone, text: string): void {
@@ -239,6 +245,32 @@ export function ExportTab() {
         />
       </div>
 
+      <DiscussionQuestions questions={state.discussionQuestions} drafts={drafts} m={m} />
+
+      <div class="export__field">
+        <label class="export__label" for="jch-talk-minutes">
+          {m.export.outlineLabel}
+        </label>
+        <p class="export__hint" id="jch-talk-minutes-hint">
+          {m.export.outlineHint}
+        </p>
+        <select
+          class="export__select"
+          id="jch-talk-minutes"
+          value={String(state.talkMinutes)}
+          aria-describedby="jch-talk-minutes-hint"
+          onChange={(event) =>
+            actions.setTalkMinutes(Number(event.currentTarget.value) as TalkMinutes)
+          }
+        >
+          {TALK_MINUTES.map((minutes) => (
+            <option key={minutes} value={String(minutes)}>
+              {minutes === 0 ? m.export.outlineOff : m.export.outlineMinutes(minutes)}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div class="export__actions">
         <button
           class="button export__button export__button--primary"
@@ -286,5 +318,115 @@ export function ExportTab() {
         {markdown}
       </pre>
     </section>
+  );
+}
+
+/* ------------------------------------------------------- discussion (#83) */
+
+interface DiscussionProps {
+  questions: string[];
+  drafts: { id: string; text: string }[];
+  m: Messages;
+}
+
+/**
+ * The kept questions, editable and in order, then the drafts to pick from. A
+ * draft is only ever copied into the list by the reader's click, so nothing
+ * reaches the summary unconfirmed.
+ */
+function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
+  const kept = new Set(questions.map((q) => q.trim()));
+  return (
+    <fieldset class="export__discussion">
+      <legend class="export__label">{m.export.discussionTitle}</legend>
+      <p class="export__hint" id="jch-discussion-hint">
+        {m.export.discussionHint}
+      </p>
+
+      {questions.length === 0 ? (
+        <p class="export__hint">{m.export.noQuestions}</p>
+      ) : (
+        <ol class="export__questions">
+          {questions.map((question, index) => {
+            const n = index + 1;
+            const id = `jch-question-${n}`;
+            return (
+              // The position is the identity here: a question has no id of its
+              // own, and the text changes on every keystroke.
+              <li class="export__question" key={index}>
+                <label class="export__question-label" for={id}>
+                  {m.export.questionLabel(n)}
+                </label>
+                <textarea
+                  class="export__textarea"
+                  id={id}
+                  rows={3}
+                  value={question}
+                  aria-describedby="jch-discussion-hint"
+                  onInput={(event) => actions.setQuestion(index, event.currentTarget.value)}
+                />
+                <div class="export__question-actions">
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.moveUp(n)}
+                    title={m.export.moveUp(n)}
+                    disabled={index === 0}
+                    onClick={() => actions.moveQuestion(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.moveDown(n)}
+                    title={m.export.moveDown(n)}
+                    disabled={index === questions.length - 1}
+                    onClick={() => actions.moveQuestion(index, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.remove(n)}
+                    title={m.export.remove(n)}
+                    onClick={() => actions.removeQuestion(index)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <button class="button export__button" type="button" onClick={() => actions.addQuestion('')}>
+        {m.export.addBlank}
+      </button>
+
+      <details class="export__drafts" open>
+        <summary>{m.export.draftsTitle(drafts.length)}</summary>
+        <ul class="export__draft-list">
+          {drafts.map((draft) => {
+            const added = kept.has(draft.text.trim());
+            return (
+              <li class="export__draft" key={draft.id}>
+                <span class="export__draft-text">{draft.text}</span>
+                <button
+                  class="button export__button"
+                  type="button"
+                  disabled={added}
+                  onClick={() => actions.addQuestion(draft.text)}
+                >
+                  {added ? m.export.draftAdded : m.export.addDraft}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </fieldset>
   );
 }

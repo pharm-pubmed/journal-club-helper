@@ -63,6 +63,106 @@
   resize: vertical;
 }
 
+/* ------------------------------------------------- discussion and outline */
+
+.export__discussion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jc-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.export__discussion > legend {
+  /* A legend is not a flex item; this keeps the gap below it. */
+  padding: 0;
+  margin-bottom: var(--jc-space-1);
+}
+
+.export__questions,
+.export__draft-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.export__question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--jc-space-1) var(--jc-space-2);
+  min-width: 0;
+}
+
+/* Grows with the question where the browser can (Chrome 123+); three rows otherwise. */
+.export__question .export__textarea {
+  field-sizing: content;
+  min-height: calc(3 * var(--jc-size) * var(--jc-line) + 2 * var(--jc-space-2));
+}
+
+.export__question-label {
+  grid-column: 1 / -1;
+  font-size: var(--jc-size-sm);
+  color: var(--jc-text-muted);
+}
+
+.export__question-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jc-space-1);
+}
+
+.export__icon-button {
+  min-width: 2rem;
+  padding: var(--jc-space-1);
+  line-height: 1;
+}
+
+.export__drafts > summary {
+  cursor: pointer;
+  font-size: var(--jc-size-sm);
+  font-weight: 600;
+}
+
+.export__draft-list {
+  margin-top: var(--jc-space-2);
+}
+
+.export__draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--jc-space-2);
+  padding: var(--jc-space-2);
+  border: 1px solid var(--jc-border);
+  border-radius: var(--jc-radius-sm);
+}
+
+.export__draft-text {
+  font-size: var(--jc-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.export__draft .export__button {
+  min-width: 5rem;
+}
+
+.export__select {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--jc-space-1) var(--jc-space-2);
+  border: 1px solid var(--jc-border-strong);
+  border-radius: var(--jc-radius-sm);
+  background: var(--jc-bg);
+  color: var(--jc-text);
+  font: inherit;
+  font-size: var(--jc-size);
+}
+
 /* ---------------------------------------------------------------- actions */
 
 .export__actions {

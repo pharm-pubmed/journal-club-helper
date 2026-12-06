@@ -61,7 +61,13 @@ Click the P highlight. Its text is added to Population, and an `Also add to` cho
 - **Copy plain text**: the same content with upper-case headings (`CLINICAL QUESTION (PICO)`, `STUDY DESIGN`, …) instead of Markdown syntax.
 - **Download .md**: the file is `journal-club-36577095.md` and its content equals the Markdown copy.
 
-**A6. Restore.** Close the side panel, reload the PubMed tab, and click `Journal Club` again. Everything from A2–A5 is still there: the Population text, the NNT 11 result, `2 of 13 answered · 1 Unclear` with the note, and the bottom line. Then open a non-PubMed site in the same tab: the panel closes. Go back and click `Journal Club`. The panel reopens with the same state.
+**A5b. Discussion questions and outline (#83).** Still in the Export tab:
+
+- Under `Discussion questions`, `Drafts from this appraisal (3)` lists, in this order: one starting `Allocation concealment was judged Unclear, with the note "` that quotes your item 2 note; `Is the comparator the care our own patients would otherwise receive?`; and `Would we accept a loss of effect as large as the non-inferiority margin, and was that margin justified before the trial began?`. The preview's `## Discussion questions` still shows the blank lines `1.`, `2.` and `3.`: no draft is exported until it is kept.
+- Press **Add** on the first and the third draft. They become Question 1 and Question 2, their buttons read `Added`, and the preview lists them as `1.` and `2.`. Edit Question 2, press its up arrow (it becomes Question 1), then delete it with its `×`. Its draft can be added again. Add it again, so two questions are kept.
+- Set `Presenter outline` to `10 minutes`. Before the disclaimer the preview gains `## Presenter outline (10 minutes)` and a table of six rows from `0:00–1:30` (Clinical question) to `8:00–10:00` (Discussion questions). Key results reads `NNT 11`, Critical appraisal `Item 2 answered Unclear`, Bottom line `Your bottom line above` and Discussion questions `2 questions above`. Set it back to `Off`: the section goes away. Leave it at `10 minutes`.
+
+**A6. Restore.** Close the side panel, reload the PubMed tab, and click `Journal Club` again. Everything from A2–A5 is still there: the Population text, the NNT 11 result, `2 of 13 answered · 1 Unclear` with the note, the bottom line, the two kept questions and the 10-minute outline. Then open a non-PubMed site in the same tab: the panel closes. Go back and click `Journal Club`. The panel reopens with the same state.
 
 ## B. 36740866 — SR/MA (1.5 min)
 
@@ -146,6 +152,10 @@ The first question reads `割付順序は、真にランダムで予測不能な
 - `## 臨床疑問（PICO）`
 - `## 主な結果`, with `NNT 11`
 - `## 結論（自分の言葉で）`, with the bottom line exactly as typed in A5
+- `## 議論したい問い`, with the two questions kept in A5b exactly as they were kept (they are your text and stay in English)
+- `## 発表の構成案（10 分）`, whose 批判的吟味 row reads `項目 2 が「不明」`
+
+The drafts under `この吟味からの下書き（3）` are now in Japanese: the first reads `「割付の隠蔵」は「不明」と判定しました（メモ：…）。` with your note.
 
 It ends with `Journal Club Helper を用いて教育目的で作成しました。内容は必ず論文の本文と照らし合わせてください。`. **テキストをコピー** gives the same content with `【臨床疑問（PICO）】`-style headings.
 
@@ -161,20 +171,21 @@ Browser: Chrome <version>, <OS>
 Tester, date: <name>, <YYYY-MM-DD>
 ```
 
-| Step                   | Result | Note |
-| ---------------------- | ------ | ---- |
-| A1 Detection           |        |      |
-| A2 PICO                |        |      |
-| A3 Numbers             |        |      |
-| A4 Appraisal           |        |      |
-| A5 Export              |        |      |
-| A6 Restore             |        |      |
-| B1–B4 SR/MA            |        |      |
-| C1–C4 Cohort           |        |      |
-| D1–D4 Case-control     |        |      |
-| E1–E3 Unstructured     |        |      |
-| F1–F3 Settings, backup |        |      |
-| G1–G4 Japanese         |        |      |
+| Step                    | Result | Note |
+| ----------------------- | ------ | ---- |
+| A1 Detection            |        |      |
+| A2 PICO                 |        |      |
+| A3 Numbers              |        |      |
+| A4 Appraisal            |        |      |
+| A5 Export               |        |      |
+| A5b Discussion, outline |        |      |
+| A6 Restore              |        |      |
+| B1–B4 SR/MA             |        |      |
+| C1–C4 Cohort            |        |      |
+| D1–D4 Case-control      |        |      |
+| E1–E3 Unstructured      |        |      |
+| F1–F3 Settings, backup  |        |      |
+| G1–G4 Japanese          |        |      |
 
 A Fail in A1, A3, A5 or A6 blocks the release. Those steps are detection, the arithmetic, getting the summary out, and not losing work. A Fail elsewhere goes into HANDOVER §4 and the release notes, and the release can go ahead.
 

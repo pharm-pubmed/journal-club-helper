@@ -85,8 +85,20 @@ Pooled trials show fewer intubations with awake prone positioning, and no clear 
 
 ## Discussion questions
 
-1.
-2.
-3.
+1. Prespecified question was judged Unclear, with the note "PROSPERO CRD42022314856 is named. Check that it was registered before the last search, 4 March 2022". What would settle it, and would our reading change if it turned out badly?
+2. Search comprehensiveness was judged Unclear, with the note "Three databases are named. Trial registries and unpublished data are not mentioned: check the methods". What would settle it, and would our reading change if it turned out badly?
+
+## Presenter outline (10 minutes)
+
+The times are fixed shares of the talk and add up to its length. Each part points to a section above; the outline adds nothing of its own.
+
+| Time | Section | From the summary |
+| --- | --- | --- |
+| 0:00–1:30 | Clinical question (PICO) | The question in the PICO table |
+| 1:30–2:30 | Study design | Systematic review / meta-analysis |
+| 2:30–4:30 | Key results | NNT 20 (95% CI 13–56) |
+| 4:30–7:00 | Critical appraisal | Items 1, 2 answered Unclear |
+| 7:00–8:00 | Bottom line | Your bottom line above |
+| 8:00–10:00 | Discussion questions | 2 questions above |
 
 Generated with Journal Club Helper for educational purposes. Verify against the full text.

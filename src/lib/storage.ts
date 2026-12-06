@@ -12,14 +12,16 @@
  */
 import { isLocalePreference, type LocalePreference } from './i18n';
 import { getStore } from './kv-store';
-import type {
-  Appraisal,
-  CitationFields,
-  CounterName,
-  ItemAnswer,
-  Settings,
-  SourceScope,
-  ValidityAnswers,
+import {
+  TALK_MINUTES,
+  type Appraisal,
+  type CitationFields,
+  type CounterName,
+  type ItemAnswer,
+  type Settings,
+  type SourceScope,
+  type TalkMinutes,
+  type ValidityAnswers,
 } from './types';
 
 export type { Appraisal, Settings } from './types';
@@ -132,7 +134,11 @@ export function isAppraisal(value: unknown): value is Appraisal {
   if (!isSourceScope(value['sourceScope'])) return false;
   if (!isRecord(value['info'])) return false;
   if (typeof value['bottomLine'] !== 'string') return false;
-  if (!Array.isArray(value['discussionQuestions'])) return false;
+  const questions = value['discussionQuestions'];
+  if (!Array.isArray(questions) || !questions.every((q) => typeof q === 'string')) return false;
+  // Absent on every appraisal saved before the presenter outline (#83).
+  const minutes = value['talkMinutes'];
+  if (minutes !== undefined && !TALK_MINUTES.includes(minutes as TalkMinutes)) return false;
   return true;
 }
 
@@ -182,6 +188,7 @@ function pickAppraisal(a: Appraisal): Appraisal {
     info: { ...a.info },
     bottomLine: a.bottomLine,
     discussionQuestions: [...a.discussionQuestions],
+    talkMinutes: a.talkMinutes ?? 0,
   };
 }
 

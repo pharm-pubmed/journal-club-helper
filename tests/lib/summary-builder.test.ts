@@ -15,7 +15,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { fromCounts, fromRatio } from '../../src/lib/effect-measures';
-import { buildSummaryMarkdown, buildSummaryText } from '../../src/lib/summary-builder';
+import {
+  buildSummaryMarkdown,
+  buildSummaryText,
+  outlineTimes,
+} from '../../src/lib/summary-builder';
 import type { Appraisal, EffectMeasures, NumbersState } from '../../src/lib/types';
 import { DISCLAIMER, PRODUCT_NAME } from '../../src/ui/labels';
 
@@ -1111,6 +1115,7 @@ describe('the summary in Japanese', () => {
     ['harm', harmAppraisal],
     ['case-control-counts', caseControlCountsAppraisal],
     ['case-control-ratio', caseControlRatioAppraisal],
+    ['outline', outlineAppraisal],
   ] as const)('writes no English of its own: %s', (_name, make) => {
     const appraisal = make();
     for (const build of [buildSummaryMarkdown, buildSummaryText]) {
@@ -1137,5 +1142,83 @@ describe('the summary in Japanese', () => {
     expect(buildSummaryMarkdown(fullAppraisal(), OPTS)).toBe(
       buildSummaryMarkdown(fullAppraisal(), { ...OPTS, locale: 'en' }),
     );
+  });
+});
+
+/* ------------------------------------- discussion and presenter outline (#83) */
+
+/** The full appraisal with two kept questions and a 10-minute talk. */
+function outlineAppraisal(): Appraisal {
+  return {
+    ...fullAppraisal(),
+    discussionQuestions: [
+      'Would our ICU have the staff to mobilise patients this early?',
+      '  ',
+      'Does stopping early\nexplain the size of the effect?',
+    ],
+    talkMinutes: 10,
+  };
+}
+
+describe('the discussion questions and the presenter outline', () => {
+  const JA = { ...OPTS, locale: 'ja' as const };
+
+  it('matches the golden files, in both languages', () => {
+    expectGolden('outline.md', buildSummaryMarkdown(outlineAppraisal(), OPTS));
+    expectGolden('outline.txt', buildSummaryText(outlineAppraisal(), OPTS));
+    expectGolden('outline.ja.md', buildSummaryMarkdown(outlineAppraisal(), JA));
+    expectGolden('outline.ja.txt', buildSummaryText(outlineAppraisal(), JA));
+  });
+
+  it('prints the kept questions in order, skipping blank ones', () => {
+    const md = buildSummaryMarkdown(outlineAppraisal(), OPTS);
+    expect(md).toContain(
+      '1. Would our ICU have the staff to mobilise patients this early?\n' +
+        '2. Does stopping early explain the size of the effect?',
+    );
+  });
+
+  it('leaves the outline out when it is off or was never set', () => {
+    const off = { ...outlineAppraisal(), talkMinutes: 0 as const };
+    const unset: Appraisal = { ...outlineAppraisal() };
+    delete unset.talkMinutes;
+    for (const a of [off, unset]) {
+      for (const out of [buildSummaryMarkdown(a, OPTS), buildSummaryText(a, OPTS)]) {
+        expect(out).not.toContain('Presenter outline');
+        expect(out).not.toContain('PRESENTER OUTLINE');
+      }
+    }
+  });
+
+  it.each([5, 10, 15, 20])('splits %i minutes into parts that add up to the talk', (minutes) => {
+    const times = outlineTimes(minutes);
+    expect(times).toHaveLength(6);
+    expect(times[0]!.start).toBe(0);
+    expect(times.at(-1)!.end).toBe(minutes * 60);
+    times.forEach((part, index) => {
+      expect(part.end).toBeGreaterThan(part.start);
+      if (index > 0) expect(part.start).toBe(times[index - 1]!.end);
+    });
+  });
+
+  it('points at what the summary holds, and says when a part is still empty', () => {
+    const md = buildSummaryMarkdown({ ...emptyAppraisal(), talkMinutes: 5 }, OPTS);
+    expect(md).toContain('## Presenter outline (5 minutes)');
+    expect(md).toContain(
+      '| 0:00–0:45 | Clinical question (PICO) | The question in the PICO table |',
+    );
+    expect(md).toContain('| Key results | The Key results section |');
+    expect(md).toContain('| Critical appraisal | No items answered No or Unclear |');
+    expect(md).toContain('| Bottom line | Not written yet |');
+    expect(md).toContain('| 4:00–5:00 | Discussion questions | Questions from the group |');
+  });
+
+  it('keeps the disclaimer last', () => {
+    for (const out of [
+      buildSummaryMarkdown(outlineAppraisal(), OPTS),
+      buildSummaryText(outlineAppraisal(), OPTS),
+    ]) {
+      expect(out.trimEnd().split('\n').at(-1)).toBe(DISCLAIMER);
+    }
   });
 });
