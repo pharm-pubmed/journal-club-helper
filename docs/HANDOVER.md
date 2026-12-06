@@ -469,6 +469,14 @@ As of 2026-09, `pubmed.ncbi.nlm.nih.gov` answers `curl` with a JavaScript proof-
 
   Each step was dumped or tested to show that its English output is unchanged. The 0.3.0 draft release stays a draft and is not published. `docs/QA.md` gains G (Japanese).
 
+- 2026-12-06 (later): **Scripted QA passed on the 0.4.0 zip.** The draft release v0.4.0 holds a zip built at fdf63b1 (SHA-256 `38fda140…`), identical to a fresh build. The same kind of script as 0.3.0's ran `docs/QA.md` A–G against it on live PubMed, and every value matched. The release notes carry the table.
+  - **PubMed's browser check stopped a fresh profile**, so the run used a copy of `~/.cache/jch-e2e-profile`, which a person had passed earlier. Do not script past that check.
+  - **The first run reported C3's result as empty.** The script read the NNT after it had already switched to the Appraisal tab; the warnings, read before the switch, were there. A rerun of C alone read `NNT 46 (95% CI 39–63)` in place. As with F3 on 0.3.0, the script was at fault.
+  - F3 did not time out this time: the script now brings the article tab to the front before re-opening.
+  - G was run by switching Settings to 日本語 and back, with the browser in English. A Japanese browser on `auto` was covered only by the store screenshot run (`JCH_UI_LANG=ja`).
+  - `pnpm test:e2e:live` on the same code: 8 passed, 2 skipped.
+  - **Nobody has run `docs/QA.md` by hand on this build.**
+
 ## 7. Decisions and why
 
 Standing product decisions, with the reasoning, so a new owner can tell a deliberate choice from an oversight and knows what would have to change to reverse one. Settled in issue #1 on 2026-09-19.
