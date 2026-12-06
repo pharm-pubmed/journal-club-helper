@@ -289,7 +289,7 @@ export const ja: Messages = {
     wrap: '長い行を折り返す',
     discussionTitle: '議論したい問い',
     discussionHint:
-      'ここに残した問いだけが、この順番で要約に入ります。下の下書きは、「いいえ」「不明」と答えた項目と研究デザインから作ったものです。聞きたいことになるように書き直してください。',
+      'ここに残した問いだけが、この順番で要約に入ります。下の下書きは、「いいえ」「不明」と判定した項目と研究デザインから作ったものです。聞きたいことに合わせて書き直してください。',
     noQuestions: 'まだ問いはありません。要約には、番号だけの空行が入ります。',
     questionLabel: (n: number) => `問い ${n}`,
     moveUp: (n: number) => `問い ${n} を上へ`,
@@ -301,8 +301,8 @@ export const ja: Messages = {
     draftAdded: '追加済み',
     outlineLabel: '発表の構成案',
     outlineHint:
-      '発表の時間割を要約の最後に加えます。各項目は要約の該当する節を指すだけで、新しい内容は加えません。',
-    outlineOff: '入れない',
+      '発表の時間配分を要約の最後に加えます。各項目は要約の該当する節を指すだけで、新しい内容は加えません。',
+    outlineOff: 'なし',
     outlineMinutes: (n: number) => `${n} 分`,
   },
 
@@ -604,14 +604,15 @@ export const ja: Messages = {
     outlineLead:
       '時間は発表全体を決まった割合で分けたもので、合計は発表時間と一致します。各項目は上の節を指すだけで、構成案が新しく加える内容はありません。',
     outlineColumns: ['時間', '節', '要約の該当箇所'],
-    outlinePico: 'PICO の表にある臨床疑問',
+    outlinePico: (written: boolean): string => (written ? '上の PICO' : 'まだ書かれていません'),
     outlineResults: '「主な結果」の節',
+    outlineResultsNoted: (nnt: string) => `${nnt}（「主な結果」の注記も参照）`,
     outlineAppraisal: (no: number[], unclear: number[]) => {
       const parts = [
-        ...(no.length === 0 ? [] : [`項目 ${no.join('、')} が「いいえ」`]),
-        ...(unclear.length === 0 ? [] : [`項目 ${unclear.join('、')} が「不明」`]),
+        ...(no.length === 0 ? [] : [`項目 ${no.join('、')} を「いいえ」と判定`]),
+        ...(unclear.length === 0 ? [] : [`項目 ${unclear.join('、')} を「不明」と判定`]),
       ];
-      return parts.length === 0 ? '「いいえ」「不明」と答えた項目はありません' : parts.join('、');
+      return parts.length === 0 ? '「いいえ」「不明」と判定した項目はありません' : parts.join('／');
     },
     outlineBottomLine: (written: boolean) => (written ? '上に書いた結論' : 'まだ書かれていません'),
     outlineDiscussion: (count: number) =>
@@ -619,30 +620,41 @@ export const ja: Messages = {
   },
 
   discussion: {
-    fromItem: (verdict: 'no' | 'unclear', concept: string, note: string | null) => {
+    fromItem: (
+      verdict: 'no' | 'unclear',
+      concept: string,
+      note: string | null,
+      applicability: boolean,
+    ) => {
       const quoted = note === null ? '' : `（メモ：${note}）`;
+      const judged = `「${concept}」は「${verdict === 'no' ? 'いいえ' : '不明'}」と判定しました${quoted}。`;
+      if (applicability) {
+        return verdict === 'no'
+          ? `${judged}自分たちの患者にとって、この結果の意味はどこまで限られるでしょうか？`
+          : `${judged}自分たちの患者に当てはまるかを決めるには、何が分かればよいでしょうか？`;
+      }
       return verdict === 'no'
-        ? `「${concept}」は「いいえ」と判定しました${quoted}。これは結果をどの程度、どちらの方向に動かしうるでしょうか？`
-        : `「${concept}」は「不明」と判定しました${quoted}。何が分かれば判断できるでしょうか？不利な方向だった場合、読み方は変わりますか？`;
+        ? `${judged}これによって、結果から言えることはどこまで限られるでしょうか？`
+        : `${judged}何が分かれば判断できるでしょうか？ 実際に問題があったとしたら、読み方は変わりますか？`;
     },
     prompts: {
       rct: '比較対照は、自分たちの患者がふだん受けている治療と同じですか？',
       'non-randomized-trial':
-        'ランダム化がない中で、誰が介入を受けるかは何で決まりましたか？それだけで差を説明できてしまう可能性はありませんか？',
+        'ランダム化がない中で、誰が介入を受けるかは何で決まりましたか？ それは比較をどう偏らせうるでしょうか？',
       cohort:
-        '測定されたものも、されなかったものも含めて、この大きさの関連を単独で生みうる交絡因子はありますか？',
+        '測定されたものも、されなかったものも含めて、それだけで結果を説明できてしまう交絡因子はありますか？',
       'case-control':
-        '曝露ではなく対照の選び方が、症例と対照の差を生んでいる可能性はありませんか？',
+        '曝露ではなく対照の選び方が、症例との比較を左右している可能性はありませんか？',
       'cross-sectional':
-        '曝露とアウトカムを同時に測っているため、関連の向きが逆である可能性はありませんか？',
+        '曝露とアウトカムを同時に測っています。どちらが先かを示すものはありますか？',
       'sr-ma':
-        '含まれた研究は、統合した 1 つの推定値が意味をもつほど似ていますか？研究間の違いは何で説明できますか？',
+        '含まれた研究は、統合した 1 つの推定値が意味をもつほど似ていますか？ 研究間の違いは何で説明できますか？',
       diagnostic:
         'この検査は、自分たちの診療の流れのどの段階で、どのような患者に使うことになりますか？',
       unclear: 'この研究のデザインは何で、そのデザインからはどこまでの主張が言えますか？',
     },
     nonInferiority:
-      '非劣性マージンの大きさまで効果が劣ることを、自分たちは受け入れられますか？そのマージンは、試験の前に根拠をもって決められていましたか？',
+      '非劣性マージンの大きさまで効果が劣ることを、自分たちは受け入れられますか？ そのマージンは、試験の前に根拠をもって決められていましたか？',
   },
 
   pageButton: {

@@ -325,6 +325,15 @@ export interface Appraisal {
 export const TALK_MINUTES = [0, 5, 10, 15, 20] as const;
 export type TalkMinutes = (typeof TALK_MINUTES)[number];
 
+/**
+ * The stored talk length, or 0. A value this version does not offer (one a
+ * later version might write) turns the outline off instead of making the whole
+ * appraisal unreadable.
+ */
+export function talkMinutesOf(value: unknown): TalkMinutes {
+  return TALK_MINUTES.includes(value as TalkMinutes) ? (value as TalkMinutes) : 0;
+}
+
 export type CounterName = 'panelOpens' | 'exports' | 'aiRuns';
 
 export interface Settings {

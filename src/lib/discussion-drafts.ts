@@ -53,20 +53,24 @@ export function draftQuestions(a: Appraisal, locale: Locale): DraftQuestion[] {
     if (verdict !== 'no' && verdict !== 'unclear') continue;
     // The draft goes on after the quote, so a full stop closing the note would
     // stop it twice: `2022.". What` or `確認する。）。`. A question mark stays.
-    const note = oneLine(answer?.note ?? '').replace(/[.。．]+$/, '');
+    // An ellipsis is left alone.
+    const note = oneLine(answer?.note ?? '').replace(/(?<![.。．])[.。．]$/, '');
     drafts.push({
       id: `item:${item.id}`,
       text: m.discussion.fromItem(
         verdict,
         m.labels.concept(item.concept),
         note === '' ? null : note,
+        item.section === 'applicability',
       ),
     });
   }
 
   const design = effectiveDesign(a);
   drafts.push({ id: `design:${design}`, text: m.discussion.prompts[design] });
-  if ((checklist.groups ?? []).some(isNonInferiorityGroup)) {
+  // A margin item the reader already flagged has its own draft above.
+  const marginFlagged = drafts.some((draft) => draft.id === 'item:rct-ni-margin');
+  if ((checklist.groups ?? []).some(isNonInferiorityGroup) && !marginFlagged) {
     drafts.push({ id: 'design:non-inferiority', text: m.discussion.nonInferiority });
   }
   return drafts;

@@ -276,7 +276,7 @@ test('store listing images', async ({ context, page, extensionId, serviceWorker 
   await drafts.nth(1).getByRole('button').click();
   await panel.locator('#jch-talk-minutes').selectOption('10');
   await blur(panel);
-  // From the bottom line down, so the kept questions are in the picture too.
+  // From the tab title down, so the bottom line and the kept questions are in the picture.
   await panel.locator('.export__title').evaluate((field) => {
     field.scrollIntoView({ block: 'start' });
     window.scrollBy(0, -16);

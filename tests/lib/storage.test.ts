@@ -920,12 +920,24 @@ describe('discussion questions and talk length (#83)', () => {
   });
 
   it.each([
-    ['a talk length that is not offered', { talkMinutes: 7 }],
-    ['a talk length stored as text', { talkMinutes: '10' }],
-    ['a question that is not text', { discussionQuestions: ['ok', 42] }],
-  ])('refuses %s', async (_name, patch) => {
-    await store.set(appraisalKey('33333333'), { ...makeAppraisal('33333333'), ...patch });
-    expect(await loadAppraisal('33333333')).toBeNull();
+    ['a talk length that is not offered', 7],
+    ['a talk length stored as text', '10'],
+  ])('reads %s as off instead of losing the appraisal', async (_name, minutes) => {
+    await store.set(appraisalKey('33333333'), {
+      ...makeAppraisal('33333333'),
+      talkMinutes: minutes,
+    });
+    expect(await loadAppraisal('33333333')).not.toBeNull();
+    const parsed = JSON.parse(await exportAll());
+    expect(parsed.appraisals[0].talkMinutes).toBe(0);
+  });
+
+  it('refuses a question that is not text', async () => {
+    await store.set(appraisalKey('33333334'), {
+      ...makeAppraisal('33333334'),
+      discussionQuestions: ['ok', 42],
+    });
+    expect(await loadAppraisal('33333334')).toBeNull();
   });
 
   it('exports both, writing 0 for a record that never had a talk length', async () => {

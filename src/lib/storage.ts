@@ -13,14 +13,13 @@
 import { isLocalePreference, type LocalePreference } from './i18n';
 import { getStore } from './kv-store';
 import {
-  TALK_MINUTES,
+  talkMinutesOf,
   type Appraisal,
   type CitationFields,
   type CounterName,
   type ItemAnswer,
   type Settings,
   type SourceScope,
-  type TalkMinutes,
   type ValidityAnswers,
 } from './types';
 
@@ -136,9 +135,8 @@ export function isAppraisal(value: unknown): value is Appraisal {
   if (typeof value['bottomLine'] !== 'string') return false;
   const questions = value['discussionQuestions'];
   if (!Array.isArray(questions) || !questions.every((q) => typeof q === 'string')) return false;
-  // Absent on every appraisal saved before the presenter outline (#83).
-  const minutes = value['talkMinutes'];
-  if (minutes !== undefined && !TALK_MINUTES.includes(minutes as TalkMinutes)) return false;
+  // `talkMinutes` is not checked: it is absent before #83, and anything this
+  // version does not offer is read as off (`talkMinutesOf`).
   return true;
 }
 
@@ -188,7 +186,7 @@ function pickAppraisal(a: Appraisal): Appraisal {
     info: { ...a.info },
     bottomLine: a.bottomLine,
     discussionQuestions: [...a.discussionQuestions],
-    talkMinutes: a.talkMinutes ?? 0,
+    talkMinutes: talkMinutesOf(a.talkMinutes),
   };
 }
 

@@ -56,13 +56,13 @@ describe('draftQuestions', () => {
       'design:rct',
     ]);
     expect(drafts[0]!.text).toBe(
-      'Allocation concealment was judged Unclear, with the note "Not described". What would settle it, and would our reading change if it turned out badly?',
+      'Allocation concealment was judged Unclear, with the note "Not described". What would settle it, and would our reading change if it turned out to be a problem?',
     );
     expect(drafts[1]!.text).toBe(
-      'Outcome measurement was judged No, with the note "Open label, assessors not blinded". How far could this have moved the result, and in which direction?',
+      'Outcome measurement was judged No, with the note "Open label, assessors not blinded". How much does this limit what we can take from the result?',
     );
     expect(drafts[2]!.text).toBe(
-      'Applicability was judged Unclear. What would settle it, and would our reading change if it turned out badly?',
+      'Applicability was judged Unclear. What would we need to know to decide whether the result applies to our own patients?',
     );
     expect(drafts[3]!.text).toBe(
       'Is the comparator the care our own patients would otherwise receive?',
@@ -91,9 +91,25 @@ describe('draftQuestions', () => {
     };
     const en = draftQuestions(appraisal({ validity: answers }), 'en').map((d) => d.text);
     expect(en[0]).toContain('"Registered on 4 March 2022". What would');
-    expect(en[2]).toContain('"Blinded?". How far');
+    expect(en[2]).toContain('"Blinded?". How much');
     const ja = draftQuestions(appraisal({ validity: answers }), 'ja').map((d) => d.text);
     expect(ja[1]).toContain('（メモ：本文で確認する）。');
+  });
+
+  it('keeps an ellipsis that closes a note', () => {
+    const answers = {
+      rct: { 'rct-allocation-concealment': answer('unclear', 'Sealed envelopes...') },
+    };
+    const [draft] = draftQuestions(appraisal({ validity: answers }), 'en');
+    expect(draft!.text).toContain('"Sealed envelopes...". What would');
+  });
+
+  it('asks about the margin once when the reader already flagged the margin item', () => {
+    const a = appraisal({
+      subtypeOverride: 'non-inferiority',
+      validity: { rct: { 'rct-ni-margin': answer('no', 'Margin not justified') } },
+    });
+    expect(draftQuestions(a, 'en').map((d) => d.id)).toEqual(['item:rct-ni-margin', 'design:rct']);
   });
 
   it('skips Yes and unanswered items, whatever their notes say', () => {

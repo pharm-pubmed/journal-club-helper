@@ -271,7 +271,7 @@ export const en = {
     wrap: 'Wrap long lines',
     discussionTitle: 'Discussion questions',
     discussionHint:
-      'Only the questions kept here go into the summary, in this order. The drafts below come from your No and Unclear answers and from the study design: edit them until they ask what you want to ask.',
+      'Only the questions kept here go into the summary, in this order. The drafts below come from the items you judged No or Unclear and from the study design: edit them until they ask what you want to ask.',
     noQuestions:
       'No questions yet. The summary leaves numbered blank lines for the group to fill in.',
     questionLabel: (n: number) => `Question ${n}`,
@@ -284,7 +284,7 @@ export const en = {
     draftAdded: 'Added',
     outlineLabel: 'Presenter outline',
     outlineHint:
-      'A timetable for the talk, added at the end of the summary. Each part points to a section of the summary and adds nothing of its own.',
+      'Timings for the talk, added at the end of the summary. Each part points to a section of the summary and adds nothing of its own.',
     outlineOff: 'Off',
     outlineMinutes: (n: number) => `${n} minutes`,
   },
@@ -567,16 +567,18 @@ export const en = {
     outlineLead:
       'The times are fixed shares of the talk and add up to its length. Each part points to a section above; the outline adds nothing of its own.',
     outlineColumns: ['Time', 'Section', 'From the summary'],
-    outlinePico: 'The question in the PICO table',
+    outlinePico: (written: boolean): string =>
+      written ? 'The PICO question above' : 'Not written yet',
     outlineResults: 'The Key results section',
+    outlineResultsNoted: (nnt: string) => `${nnt}, with the notes under Key results`,
     outlineAppraisal: (no: number[], unclear: number[]) => {
       const items = (list: number[], verdict: string) =>
-        `${list.length === 1 ? 'item' : 'items'} ${list.join(', ')} answered ${verdict}`;
+        `${list.length === 1 ? 'item' : 'items'} ${list.join(', ')} judged ${verdict}`;
       const parts = [
         ...(no.length === 0 ? [] : [items(no, 'No')]),
         ...(unclear.length === 0 ? [] : [items(unclear, 'Unclear')]),
       ];
-      if (parts.length === 0) return 'No items answered No or Unclear';
+      if (parts.length === 0) return 'No item judged No or Unclear';
       const joined = parts.join('; ');
       return joined.charAt(0).toUpperCase() + joined.slice(1);
     },
@@ -592,22 +594,32 @@ export const en = {
    * what the answer is. Nothing reaches the summary until the reader keeps it.
    */
   discussion: {
-    fromItem: (verdict: 'no' | 'unclear', concept: string, note: string | null) => {
+    fromItem: (
+      verdict: 'no' | 'unclear',
+      concept: string,
+      note: string | null,
+      applicability: boolean,
+    ) => {
       const quoted = note === null ? '' : `, with the note "${note}"`;
+      const judged = `${concept} was judged ${verdict === 'no' ? 'No' : 'Unclear'}${quoted}.`;
+      if (applicability) {
+        return verdict === 'no'
+          ? `${judged} How far does this limit what the result means for our own patients?`
+          : `${judged} What would we need to know to decide whether the result applies to our own patients?`;
+      }
       return verdict === 'no'
-        ? `${concept} was judged No${quoted}. How far could this have moved the result, and in which direction?`
-        : `${concept} was judged Unclear${quoted}. What would settle it, and would our reading change if it turned out badly?`;
+        ? `${judged} How much does this limit what we can take from the result?`
+        : `${judged} What would settle it, and would our reading change if it turned out to be a problem?`;
     },
     prompts: {
       rct: 'Is the comparator the care our own patients would otherwise receive?',
       'non-randomized-trial':
-        'Without randomization, what decided who received the intervention, and could that alone explain the difference?',
-      cohort:
-        'Which confounder, measured or not, could produce an association this size on its own?',
+        'Without randomization, what decided who received the intervention, and how could that bias the comparison?',
+      cohort: 'Which confounder, measured or not, could explain the result on its own?',
       'case-control':
-        'Could the way the controls were chosen, rather than the exposure, explain the difference between cases and controls?',
+        'Could the way the controls were chosen, rather than the exposure, have shaped the comparison with the cases?',
       'cross-sectional':
-        'Exposure and outcome were measured at the same time: could the association run the other way?',
+        'Exposure and outcome were measured at the same time: what, if anything, shows which came first?',
       'sr-ma':
         'Are the included studies alike enough for one pooled estimate to mean something, and what explains the differences between them?',
       diagnostic:

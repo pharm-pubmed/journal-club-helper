@@ -6,6 +6,7 @@
  * other and of how the state is persisted (issue #18 autosaves `toAppraisal()`).
  */
 import { useEffect, useState } from 'preact/hooks';
+import { talkMinutesOf } from '../lib/types';
 import type {
   Appraisal,
   DesignClassification,
@@ -52,6 +53,11 @@ export interface AppState {
   bottomLine: string;
   /** The questions the reader kept, in order (#83). */
   discussionQuestions: string[];
+  /**
+   * The draft each kept question came from, by position, or null for one the
+   * reader wrote. Panel-only: it keeps an edited draft from being offered again.
+   */
+  questionSources: (string | null)[];
   /** The presenter outline's talk length; 0 is off (#83). */
   talkMinutes: TalkMinutes;
   /** True once a saved appraisal for the bound PMID has been restored (issue #18). */
@@ -92,6 +98,7 @@ export const initialState = (): AppState => ({
   info: {},
   bottomLine: '',
   discussionQuestions: [],
+  questionSources: [],
   talkMinutes: 0,
   hydrated: false,
   saveError: null,
@@ -242,8 +249,11 @@ export const actions = {
   },
 
   /** Appends a question: a draft the reader picked, or an empty one to write. */
-  addQuestion(text: string) {
-    store.set((s) => ({ discussionQuestions: [...s.discussionQuestions, text] }));
+  addQuestion(text: string, source: string | null = null) {
+    store.set((s) => ({
+      discussionQuestions: [...s.discussionQuestions, text],
+      questionSources: [...s.questionSources, source],
+    }));
   },
 
   setQuestion(index: number, text: string) {
@@ -255,6 +265,7 @@ export const actions = {
   removeQuestion(index: number) {
     store.set((s) => ({
       discussionQuestions: s.discussionQuestions.filter((_, i) => i !== index),
+      questionSources: s.questionSources.filter((_, i) => i !== index),
     }));
   },
 
@@ -266,7 +277,9 @@ export const actions = {
       if (target < 0 || target >= s.discussionQuestions.length) return {};
       const next = [...s.discussionQuestions];
       [next[index], next[target]] = [next[target]!, next[index]!];
-      return { discussionQuestions: next };
+      const sources = [...s.questionSources];
+      [sources[index], sources[target]] = [sources[target] ?? null, sources[index] ?? null];
+      return { discussionQuestions: next, questionSources: sources };
     });
   },
 
@@ -295,6 +308,7 @@ export const actions = {
       info: fresh.info,
       bottomLine: fresh.bottomLine,
       discussionQuestions: fresh.discussionQuestions,
+      questionSources: fresh.questionSources,
       talkMinutes: fresh.talkMinutes,
       hydrated: false,
       saveError: null,
@@ -318,8 +332,9 @@ export const actions = {
       info: appraisal.info,
       bottomLine: appraisal.bottomLine,
       discussionQuestions: appraisal.discussionQuestions,
+      questionSources: appraisal.discussionQuestions.map(() => null),
       // Absent on appraisals saved before the outline existed.
-      talkMinutes: appraisal.talkMinutes ?? 0,
+      talkMinutes: talkMinutesOf(appraisal.talkMinutes),
       hydrated: true,
     });
   },
@@ -357,7 +372,8 @@ export function toAppraisal(s: AppState, createdAt: number): Appraisal | null {
     sourceScope: s.sourceScope,
     info: s.info,
     bottomLine: s.bottomLine,
-    discussionQuestions: s.discussionQuestions,
+    // A blank question is a row being written, not one to keep.
+    discussionQuestions: s.discussionQuestions.filter((question) => question.trim() !== ''),
     talkMinutes: s.talkMinutes,
   };
 }

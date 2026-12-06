@@ -245,7 +245,12 @@ export function ExportTab() {
         />
       </div>
 
-      <DiscussionQuestions questions={state.discussionQuestions} drafts={drafts} m={m} />
+      <DiscussionQuestions
+        questions={state.discussionQuestions}
+        sources={state.questionSources}
+        drafts={drafts}
+        m={m}
+      />
 
       <div class="export__field">
         <label class="export__label" for="jch-talk-minutes">
@@ -325,6 +330,7 @@ export function ExportTab() {
 
 interface DiscussionProps {
   questions: string[];
+  sources: (string | null)[];
   drafts: { id: string; text: string }[];
   m: Messages;
 }
@@ -334,8 +340,36 @@ interface DiscussionProps {
  * draft is only ever copied into the list by the reader's click, so nothing
  * reaches the summary unconfirmed.
  */
-function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
+function DiscussionQuestions({ questions, sources, drafts, m }: DiscussionProps) {
+  // A draft counts as kept if it was added from here, edited or not, or if a
+  // question restored from storage still reads exactly the same.
   const kept = new Set(questions.map((q) => q.trim()));
+  const keptIds = new Set(sources);
+
+  // Where focus goes once the list re-renders: the question just added or
+  // moved, or the neighbour of the one deleted. Without it the focused button
+  // vanishes or now belongs to another question.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+  const questionId = (index: number) => `jch-question-${index + 1}`;
+  const move = (index: number, by: -1 | 1) => {
+    focusNext.current = questionId(index + by);
+    actions.moveQuestion(index, by);
+  };
+  const remove = (index: number) => {
+    const left = questions.length - 1;
+    focusNext.current = left === 0 ? 'jch-add-question' : questionId(Math.min(index, left - 1));
+    actions.removeQuestion(index);
+  };
+  const add = (text: string, source: string | null) => {
+    focusNext.current = questionId(questions.length);
+    actions.addQuestion(text, source);
+  };
+
   return (
     <fieldset class="export__discussion">
       <legend class="export__label">{m.export.discussionTitle}</legend>
@@ -372,7 +406,7 @@ function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
                     aria-label={m.export.moveUp(n)}
                     title={m.export.moveUp(n)}
                     disabled={index === 0}
-                    onClick={() => actions.moveQuestion(index, -1)}
+                    onClick={() => move(index, -1)}
                   >
                     ↑
                   </button>
@@ -382,7 +416,7 @@ function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
                     aria-label={m.export.moveDown(n)}
                     title={m.export.moveDown(n)}
                     disabled={index === questions.length - 1}
-                    onClick={() => actions.moveQuestion(index, 1)}
+                    onClick={() => move(index, 1)}
                   >
                     ↓
                   </button>
@@ -391,7 +425,7 @@ function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
                     type="button"
                     aria-label={m.export.remove(n)}
                     title={m.export.remove(n)}
-                    onClick={() => actions.removeQuestion(index)}
+                    onClick={() => remove(index)}
                   >
                     ×
                   </button>
@@ -402,23 +436,32 @@ function DiscussionQuestions({ questions, drafts, m }: DiscussionProps) {
         </ol>
       )}
 
-      <button class="button export__button" type="button" onClick={() => actions.addQuestion('')}>
+      <button
+        class="button export__button"
+        type="button"
+        id="jch-add-question"
+        onClick={() => add('', null)}
+      >
         {m.export.addBlank}
       </button>
 
       <details class="export__drafts" open>
         <summary>{m.export.draftsTitle(drafts.length)}</summary>
         <ul class="export__draft-list">
-          {drafts.map((draft) => {
-            const added = kept.has(draft.text.trim());
+          {drafts.map((draft, index) => {
+            const added = keptIds.has(draft.id) || kept.has(draft.text.trim());
+            const textId = `jch-draft-${index + 1}`;
             return (
               <li class="export__draft" key={draft.id}>
-                <span class="export__draft-text">{draft.text}</span>
+                <span class="export__draft-text" id={textId}>
+                  {draft.text}
+                </span>
                 <button
                   class="button export__button"
                   type="button"
                   disabled={added}
-                  onClick={() => actions.addQuestion(draft.text)}
+                  aria-describedby={textId}
+                  onClick={() => add(draft.text, draft.id)}
                 >
                   {added ? m.export.draftAdded : m.export.addDraft}
                 </button>

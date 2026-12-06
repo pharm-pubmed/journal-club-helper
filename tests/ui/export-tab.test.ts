@@ -28,7 +28,7 @@ const ARTICLE: PubMedArticle = {
 };
 
 const CONCEALMENT_DRAFT =
-  'Allocation concealment was judged Unclear, with the note "Not described". What would settle it, and would our reading change if it turned out badly?';
+  'Allocation concealment was judged Unclear, with the note "Not described". What would settle it, and would our reading change if it turned out to be a problem?';
 const RCT_PROMPT = 'Is the comparator the care our own patients would otherwise receive?';
 
 async function mount(): Promise<void> {
@@ -182,5 +182,41 @@ it('writes the drafts and the controls in Japanese', async () => {
     [...document.querySelectorAll<HTMLOptionElement>('#jch-talk-minutes option')].map(
       (o) => o.textContent,
     ),
-  ).toEqual(['入れない', '5 分', '10 分', '15 分', '20 分']);
+  ).toEqual(['なし', '5 分', '10 分', '15 分', '20 分']);
+});
+
+it('keeps a draft marked Added after the kept copy is edited, and across a language switch', async () => {
+  await mount();
+  await addDraft(RCT_PROMPT);
+  const first = document.querySelector<HTMLTextAreaElement>('#jch-question-1')!;
+  await act(() => {
+    first.value = `${RCT_PROMPT} In our ICU?`;
+    first.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  expect(drafts()[1]!.querySelector('button')!.disabled).toBe(true);
+  await act(() => applyPreference('ja'));
+  expect(drafts()[1]!.querySelector('button')!.textContent).toBe('追加済み');
+  expect(drafts()[0]!.querySelector('button')!.textContent).toBe('追加');
+});
+
+it('moves focus to the question that was added, moved or left after a delete', async () => {
+  await mount();
+  await addDraft(CONCEALMENT_DRAFT);
+  expect(document.activeElement?.id).toBe('jch-question-1');
+  await addDraft(RCT_PROMPT);
+  expect(document.activeElement?.id).toBe('jch-question-2');
+  await click('Move question 2 up');
+  expect(document.activeElement?.id).toBe('jch-question-1');
+  expect(kept()).toEqual([RCT_PROMPT, CONCEALMENT_DRAFT]);
+  await click('Delete question 1');
+  expect(document.activeElement?.id).toBe('jch-question-1');
+  await click('Delete question 1');
+  expect(document.activeElement?.id).toBe('jch-add-question');
+});
+
+it('does not save a blank question', async () => {
+  await mount();
+  await act(() => document.querySelector<HTMLButtonElement>('#jch-add-question')?.click());
+  expect(kept()).toEqual(['']);
+  expect(toAppraisal(store.get(), 0)!.discussionQuestions).toEqual([]);
 });

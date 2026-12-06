@@ -89,10 +89,10 @@ The times are fixed shares of the talk and add up to its length. Each part point
 
 | Time | Section | From the summary |
 | --- | --- | --- |
-| 0:00–1:30 | Clinical question (PICO) | The question in the PICO table |
-| 1:30–2:30 | Study design | Randomized controlled trial |
+| 0:00–1:30 | Clinical question (PICO) | The PICO question above |
+| 1:30–2:30 | Study design | Randomized controlled trial, Parallel-group design |
 | 2:30–4:30 | Key results | NNT 10 (95% CI 7–29) |
-| 4:30–7:00 | Critical appraisal | Items 4, 8 answered No; item 2 answered Unclear |
+| 4:30–7:00 | Critical appraisal | Items 4, 8 judged No; item 2 judged Unclear |
 | 7:00–8:00 | Bottom line | Your bottom line above |
 | 8:00–10:00 | Discussion questions | 2 questions above |
 

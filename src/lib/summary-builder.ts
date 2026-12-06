@@ -55,6 +55,7 @@ import type {
   StudyDesign,
   Verdict,
 } from './types';
+import { talkMinutesOf } from './types';
 import type { Locale } from './i18n';
 import { messagesFor, type Messages } from '../locales';
 import { localizeCaveat, localizeWarning, localizedNnt } from '../locales/numbers';
@@ -595,10 +596,23 @@ function outlineRows(
 ): OutlineRow[] {
   const t = m.summary;
   const result = a.numbers?.result ?? null;
+  const subtype = subtypeLine(a, m);
+  // A number is never shown without the notes the summary puts beside it.
+  const results =
+    result === null
+      ? t.outlineResults
+      : numberNotes(a, m).length > 0
+        ? t.outlineResultsNoted(localizedNnt(result, m))
+        : localizedNnt(result, m);
   const parts: [string, string][] = [
-    [t.picoHeading, t.outlinePico],
-    [t.designHeading, designHeadline(a, m)],
-    [t.resultsHeading, result === null ? t.outlineResults : localizedNnt(result, m)],
+    [t.picoHeading, t.outlinePico(Object.values(a.pico).some((v) => v.trim() !== ''))],
+    [
+      t.designHeading,
+      subtype === null
+        ? designHeadline(a, m)
+        : `${designHeadline(a, m)}${t.evidenceJoin}${subtype}`,
+    ],
+    [t.resultsHeading, results],
     [t.appraisalHeading, t.outlineAppraisal(model.noPositions, model.unclearPositions)],
     [t.bottomLineHeading, t.outlineBottomLine(a.bottomLine.trim() !== '')],
     [t.discussionHeading, t.outlineDiscussion(keptQuestions(a).length)],
@@ -710,7 +724,7 @@ export function buildSummaryMarkdown(a: Appraisal, opts: SummaryOptions): string
   blocks.push([`## ${m.summary.discussionHeading}`]);
   blocks.push(discussionLines(a));
 
-  const minutes = a.talkMinutes ?? 0;
+  const minutes = talkMinutesOf(a.talkMinutes);
   if (minutes > 0) {
     blocks.push([`## ${m.summary.outlineHeading(minutes)}`]);
     blocks.push([m.summary.outlineLead]);
@@ -860,7 +874,7 @@ export function buildSummaryText(a: Appraisal, opts: SummaryOptions): string {
   lines.push(...textSection(t.textHeading(t.discussionHeading), discussionLines(a)));
   lines.push('');
 
-  const minutes = a.talkMinutes ?? 0;
+  const minutes = talkMinutesOf(a.talkMinutes);
   if (minutes > 0) {
     const rows = outlineRows(a, minutes, model, m);
     const width = Math.max(...rows.map((row) => row.time.length));

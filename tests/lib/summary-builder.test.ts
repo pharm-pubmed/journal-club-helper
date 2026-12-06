@@ -1204,11 +1204,9 @@ describe('the discussion questions and the presenter outline', () => {
   it('points at what the summary holds, and says when a part is still empty', () => {
     const md = buildSummaryMarkdown({ ...emptyAppraisal(), talkMinutes: 5 }, OPTS);
     expect(md).toContain('## Presenter outline (5 minutes)');
-    expect(md).toContain(
-      '| 0:00–0:45 | Clinical question (PICO) | The question in the PICO table |',
-    );
+    expect(md).toContain('| 0:00–0:45 | Clinical question (PICO) | Not written yet |');
     expect(md).toContain('| Key results | The Key results section |');
-    expect(md).toContain('| Critical appraisal | No items answered No or Unclear |');
+    expect(md).toContain('| Critical appraisal | No item judged No or Unclear |');
     expect(md).toContain('| Bottom line | Not written yet |');
     expect(md).toContain('| 4:00–5:00 | Discussion questions | Questions from the group |');
   });
