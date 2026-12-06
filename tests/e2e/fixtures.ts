@@ -36,6 +36,11 @@ export { expect };
 
 export const LIVE = process.env.JCH_LIVE === '1';
 
+const UI =
+  process.env.JCH_UI_LANG === 'ja'
+    ? { locale: 'ja-JP', language: 'ja', lang: 'ja_JP.UTF-8' }
+    : { locale: 'en-US', language: 'en_US', lang: 'en_US.UTF-8' };
+
 const EXTENSION_DIR = resolve('.output/chrome-mv3');
 const FIXTURE_DIR = resolve('tests/fixtures/pubmed');
 const LIVE_PROFILE = process.env.JCH_E2E_PROFILE ?? join(homedir(), '.cache', 'jch-e2e-profile');
@@ -126,9 +131,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         // not one of them, so the browser's own language is pinned too: `--lang`
         // on Windows, the environment on Linux. Unverified on macOS, where the
         // system language may still win.
-        env: { ...process.env, LANGUAGE: 'en_US', LANG: 'en_US.UTF-8' },
+        // `JCH_UI_LANG=ja` runs the browser in Japanese instead, for the
+        // Japanese store images (#82); the tests themselves always run in English.
+        locale: UI.locale,
+        env: { ...process.env, LANGUAGE: UI.language, LANG: UI.lang },
         args: [
-          '--lang=en-US',
+          `--lang=${UI.locale}`,
           `--disable-extensions-except=${EXTENSION_DIR}`,
           `--load-extension=${EXTENSION_DIR}`,
         ],

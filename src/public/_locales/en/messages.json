@@ -1,0 +1,16 @@
+{
+  "extName": {
+    "message": "Journal Club Helper: Critical Appraisal",
+    "description": "Store and browser name. No \"PubMed\" (STORE-LISTING.md). At most 75 characters."
+  },
+  "extShortName": {
+    "message": "Journal Club Helper"
+  },
+  "extDescription": {
+    "message": "Structured critical appraisal on PubMed: PICO, study design, NNT/ARR, validity checklist, one-page journal club summary.",
+    "description": "The store listing's summary, spec §6 word for word. At most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Open Journal Club Helper"
+  }
+}

@@ -1,7 +1,9 @@
 // Guards SPEC.ja.md §5: the shipped permission set is fixed.
 // CI fails if the built manifest drifts, so a stray "tabs" or "scripting" can
 // never reach the Chrome Web Store unnoticed (issue #3).
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 const MANIFEST = '.output/chrome-mv3/manifest.json';
 
@@ -69,20 +71,51 @@ if (manifest.minimum_chrome_version !== '116') {
   );
 }
 
-// The store takes the listing's name and summary from here (#27). Chrome caps
-// the summary at 132 characters and the name at 75. PubMed is a trademark of
-// HHS, so the name leaves it out (decided 2026-11-15); the summary may still
-// say which site the extension works on.
-if (typeof manifest.description !== 'string' || manifest.description.length > 132) {
-  problems.push(
-    `description must be at most 132 characters (store summary), got ${manifest.description?.length}`,
-  );
+// The store takes the listing's name and summary from here (#27), one per
+// language in _locales (#82). Chrome caps the summary at 132 characters and
+// the name at 75. PubMed is a trademark of HHS, so the name leaves it out
+// (decided 2026-11-15); the summary may still say which site the extension
+// works on.
+const LOCALES_DIR = join(dirname(MANIFEST), '_locales');
+const LOCALES = ['en', 'ja'];
+if (manifest.default_locale !== 'en') {
+  problems.push(`default_locale must be "en", got ${manifest.default_locale}`);
 }
-if (typeof manifest.name !== 'string' || manifest.name.length > 75) {
-  problems.push(`name must be at most 75 characters, got ${manifest.name?.length}`);
-}
-if (/pubmed/i.test(manifest.name ?? '')) {
-  problems.push(`name must not contain "PubMed" (STORE-LISTING.md), got "${manifest.name}"`);
+for (const locale of LOCALES) {
+  let messages;
+  try {
+    messages = JSON.parse(readFileSync(join(LOCALES_DIR, locale, 'messages.json'), 'utf8'));
+  } catch (error) {
+    problems.push(`_locales/${locale}/messages.json is missing or not JSON: ${error.message}`);
+    continue;
+  }
+  const resolve = (value) =>
+    typeof value === 'string'
+      ? value.replace(/__MSG_(\w+)__/g, (_, key) => messages[key]?.message ?? `<missing ${key}>`)
+      : value;
+  const name = resolve(manifest.name);
+  const description = resolve(manifest.description);
+  for (const [field, value] of [
+    ['name', name],
+    ['short_name', resolve(manifest.short_name)],
+    ['description', description],
+    ['action.default_title', resolve(manifest.action?.default_title)],
+  ]) {
+    if (typeof value !== 'string' || value.includes('<missing')) {
+      problems.push(`${locale}: ${field} does not resolve, got ${JSON.stringify(value)}`);
+    }
+  }
+  if (typeof description !== 'string' || [...description].length > 132) {
+    problems.push(
+      `${locale}: description must be at most 132 characters (store summary), got ${description?.length}`,
+    );
+  }
+  if (typeof name !== 'string' || [...name].length > 75) {
+    problems.push(`${locale}: name must be at most 75 characters, got ${name?.length}`);
+  }
+  if (/pubmed/i.test(name ?? '')) {
+    problems.push(`${locale}: name must not contain "PubMed" (STORE-LISTING.md), got "${name}"`);
+  }
 }
 
 if (problems.length > 0) {

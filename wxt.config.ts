@@ -28,11 +28,13 @@ export default defineConfig({
     },
   },
   manifest: {
-    name: 'Journal Club Helper: Critical Appraisal',
-    short_name: 'Journal Club Helper',
-    // The store listing's summary, word for word from spec §6 (#27, docs/STORE-LISTING.md).
-    description:
-      'Structured critical appraisal on PubMed: PICO, study design, NNT/ARR, validity checklist, one-page journal club summary.',
+    // Name, summary and toolbar title come from src/public/_locales in the
+    // browser's language (#82). English is the default and the store's
+    // summary is spec §6 word for word (#27, docs/STORE-LISTING.md).
+    default_locale: 'en',
+    name: '__MSG_extName__',
+    short_name: '__MSG_extShortName__',
+    description: '__MSG_extDescription__',
     minimum_chrome_version: '116',
     // activeTab was in spec §5 but is provably unused: chrome.tabs.query needs no
     // permission at all, and tabs.sendMessage is covered by the host permission
@@ -46,7 +48,7 @@ export default defineConfig({
     // the shipped code having no answer. They come back with #34/#35 in v0.2.
     optional_host_permissions: ['https://eutils.ncbi.nlm.nih.gov/*'],
     action: {
-      default_title: 'Open Journal Club Helper',
+      default_title: '__MSG_actionTitle__',
     },
     // options_ui is derived by WXT from src/entrypoints/options. `side_panel` is
     // derived too, and then removed again by the hook above — see #43.
