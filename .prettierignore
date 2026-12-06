@@ -10,3 +10,5 @@ site/privacy
 site/favicon.svg
 # a real export saved by `pnpm store:assets`, kept exactly as downloaded, and its page
 site/sample
+# the Japanese export as the Download button saves it (pnpm store:assets:ja)
+store/ja/summary.md
