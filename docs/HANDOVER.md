@@ -458,6 +458,16 @@ As of 2026-09, `pubmed.ncbi.nlm.nih.gov` answers `curl` with a JavaScript proof-
   - The draft release carries the results. It stays a draft until the store item is live (§3, store step 8).
 - 2026-11-15: **The name leaves PubMed out (#79), so v0.3.0 was rebuilt.** The owner decided before the first submission: `Journal Club Helper: Critical Appraisal`, the fallback `docs/STORE-LISTING.md` already named. `check:manifest` now rejects the word anywhere in the name. The draft's zip was replaced with one built at 799c367 (SHA-256 `a8c67074…`), and the same script was run again. Every recorded value matched the first pass except the extension ID, and the F3 re-open timed out again and passed again in a separate session. The release notes first said "Manual QA passed"; they were corrected on 2026-11-24. `pnpm test:e2e:live` gave 8 passed and 2 skipped. The owner's choices for the data-disclosure form are still to come; `CHROMEWEBSTORE.md` _Data handling_ has the recommended ticks.
 - 2026-11-28: **Non-trader declaration (#31).** The identity check for a trader account rejected the owner's My Number card as unclear, and the owner has no passport or separate driving licence. Google's trader page says verified trader information is shown to store users, and one developer reported their home address on the listing. The owner decided to declare non-trader for the free version and to switch to trader before billing (§7, _Non-trader until billing_).
+- 2026-12-06: **0.4.0, in English and Japanese, becomes the first store submission (#82, #31).** On 2026-11-28 the owner chose to submit with Japanese rather than send 0.3.0. #82 then landed in seven PRs (#84–#92):
+  - **Shell and options page:** a language switch that follows the browser or Settings.
+  - **Panel tabs**
+  - **Numbers:** stored English warnings are mapped when shown.
+  - **Errors**
+  - **Checklists:** drafted from a glossary, checked twice against the English, then reviewed row by row by the owner on 2026-12-01, with five decisions recorded in `docs/GLOSSARY.ja.md`.
+  - **Summary:** the English golden files are untouched.
+  - **Store:** localized manifest, Japanese listing and screenshots.
+
+  Each step was dumped or tested to show that its English output is unchanged. The 0.3.0 draft release stays a draft and is not published. `docs/QA.md` gains G (Japanese).
 
 ## 7. Decisions and why
 
