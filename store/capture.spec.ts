@@ -263,11 +263,24 @@ test('store listing images', async ({ context, page, extensionId, serviceWorker 
     ...CAPTIONS[2]!,
   );
 
-  // 4. Export, with the reader's bottom line.
+  // 4. Export, with the reader's bottom line, two of the drafted discussion
+  // questions kept as they are, and a 10-minute presenter outline (#83).
   await tab(panel, M.tabs.export);
   await type(panel, '#jch-bottom-line', INPUT.bottomLine);
+  const drafts = panel.locator('.export__draft');
+  const kept = [
+    (await drafts.nth(0).locator('.export__draft-text').textContent()) ?? '',
+    (await drafts.nth(1).locator('.export__draft-text').textContent()) ?? '',
+  ];
+  await drafts.nth(0).getByRole('button').click();
+  await drafts.nth(1).getByRole('button').click();
+  await panel.locator('#jch-talk-minutes').selectOption('10');
   await blur(panel);
-  await panel.evaluate(() => window.scrollTo(0, 0));
+  // From the tab title down, so the bottom line and the kept questions are in the picture.
+  await panel.locator('.export__title').evaluate((field) => {
+    field.scrollIntoView({ block: 'start' });
+    window.scrollBy(0, -16);
+  });
   await frame(
     context,
     `${OUT}/screenshot-4.png`,
@@ -297,6 +310,8 @@ test('store listing images', async ({ context, page, extensionId, serviceWorker 
     expect(summary).toContain(text);
   }
   expect(summary).toContain(INPUT.bottomLine);
+  for (const question of kept) expect(summary).toContain(question);
+  expect(summary).toContain(M.summary.outlineHeading(10));
 
   // 5. Settings, where the saved appraisal and the local counters are.
   const options = await context.newPage();

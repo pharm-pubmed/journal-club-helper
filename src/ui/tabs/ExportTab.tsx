@@ -28,8 +28,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { incrementCounter } from '../../lib/counters';
+import { draftQuestions } from '../../lib/discussion-drafts';
 import { buildSummaryMarkdown, buildSummaryText } from '../../lib/summary-builder';
-import type { Appraisal } from '../../lib/types';
+import { TALK_MINUTES, type Appraisal, type TalkMinutes } from '../../lib/types';
 import type { Messages } from '../../locales';
 import { useLocale, useMessages } from '../i18n';
 import { PRODUCT_NAME } from '../labels';
@@ -125,6 +126,11 @@ export function ExportTab() {
   const markdown = useMemo(
     () => (appraisal === null ? '' : buildSummaryMarkdown(appraisal, summaryOptions)),
     [appraisal, summaryOptions],
+  );
+  // Drafts follow the answers as they change; the kept questions do not (#83).
+  const drafts = useMemo(
+    () => (appraisal === null ? [] : draftQuestions(appraisal, locale)),
+    [appraisal, locale],
   );
 
   function announce(tone: Tone, text: string): void {
@@ -239,6 +245,37 @@ export function ExportTab() {
         />
       </div>
 
+      <DiscussionQuestions
+        questions={state.discussionQuestions}
+        sources={state.questionSources}
+        drafts={drafts}
+        m={m}
+      />
+
+      <div class="export__field">
+        <label class="export__label" for="jch-talk-minutes">
+          {m.export.outlineLabel}
+        </label>
+        <p class="export__hint" id="jch-talk-minutes-hint">
+          {m.export.outlineHint}
+        </p>
+        <select
+          class="export__select"
+          id="jch-talk-minutes"
+          value={String(state.talkMinutes)}
+          aria-describedby="jch-talk-minutes-hint"
+          onChange={(event) =>
+            actions.setTalkMinutes(Number(event.currentTarget.value) as TalkMinutes)
+          }
+        >
+          {TALK_MINUTES.map((minutes) => (
+            <option key={minutes} value={String(minutes)}>
+              {minutes === 0 ? m.export.outlineOff : m.export.outlineMinutes(minutes)}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div class="export__actions">
         <button
           class="button export__button export__button--primary"
@@ -286,5 +323,153 @@ export function ExportTab() {
         {markdown}
       </pre>
     </section>
+  );
+}
+
+/* ------------------------------------------------------- discussion (#83) */
+
+interface DiscussionProps {
+  questions: string[];
+  sources: (string | null)[];
+  drafts: { id: string; text: string }[];
+  m: Messages;
+}
+
+/**
+ * The kept questions, editable and in order, then the drafts to pick from. A
+ * draft is only ever copied into the list by the reader's click, so nothing
+ * reaches the summary unconfirmed.
+ */
+function DiscussionQuestions({ questions, sources, drafts, m }: DiscussionProps) {
+  // A draft counts as kept if it was added from here, edited or not, or if a
+  // question restored from storage still reads exactly the same.
+  const kept = new Set(questions.map((q) => q.trim()));
+  const keptIds = new Set(sources);
+
+  // Where focus goes once the list re-renders: the question just added or
+  // moved, or the neighbour of the one deleted. Without it the focused button
+  // vanishes or now belongs to another question.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+  const questionId = (index: number) => `jch-question-${index + 1}`;
+  const move = (index: number, by: -1 | 1) => {
+    focusNext.current = questionId(index + by);
+    actions.moveQuestion(index, by);
+  };
+  const remove = (index: number) => {
+    const left = questions.length - 1;
+    focusNext.current = left === 0 ? 'jch-add-question' : questionId(Math.min(index, left - 1));
+    actions.removeQuestion(index);
+  };
+  const add = (text: string, source: string | null) => {
+    focusNext.current = questionId(questions.length);
+    actions.addQuestion(text, source);
+  };
+
+  return (
+    <fieldset class="export__discussion">
+      <legend class="export__label">{m.export.discussionTitle}</legend>
+      <p class="export__hint" id="jch-discussion-hint">
+        {m.export.discussionHint}
+      </p>
+
+      {questions.length === 0 ? (
+        <p class="export__hint">{m.export.noQuestions}</p>
+      ) : (
+        <ol class="export__questions">
+          {questions.map((question, index) => {
+            const n = index + 1;
+            const id = `jch-question-${n}`;
+            return (
+              // The position is the identity here: a question has no id of its
+              // own, and the text changes on every keystroke.
+              <li class="export__question" key={index}>
+                <label class="export__question-label" for={id}>
+                  {m.export.questionLabel(n)}
+                </label>
+                <textarea
+                  class="export__textarea"
+                  id={id}
+                  rows={3}
+                  value={question}
+                  aria-describedby="jch-discussion-hint"
+                  onInput={(event) => actions.setQuestion(index, event.currentTarget.value)}
+                />
+                <div class="export__question-actions">
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.moveUp(n)}
+                    title={m.export.moveUp(n)}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.moveDown(n)}
+                    title={m.export.moveDown(n)}
+                    disabled={index === questions.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    class="button export__icon-button"
+                    type="button"
+                    aria-label={m.export.remove(n)}
+                    title={m.export.remove(n)}
+                    onClick={() => remove(index)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <button
+        class="button export__button"
+        type="button"
+        id="jch-add-question"
+        onClick={() => add('', null)}
+      >
+        {m.export.addBlank}
+      </button>
+
+      <details class="export__drafts" open>
+        <summary>{m.export.draftsTitle(drafts.length)}</summary>
+        <ul class="export__draft-list">
+          {drafts.map((draft, index) => {
+            const added = keptIds.has(draft.id) || kept.has(draft.text.trim());
+            const textId = `jch-draft-${index + 1}`;
+            return (
+              <li class="export__draft" key={draft.id}>
+                <span class="export__draft-text" id={textId}>
+                  {draft.text}
+                </span>
+                <button
+                  class="button export__button"
+                  type="button"
+                  disabled={added}
+                  aria-describedby={textId}
+                  onClick={() => add(draft.text, draft.id)}
+                >
+                  {added ? m.export.draftAdded : m.export.addDraft}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    </fieldset>
   );
 }

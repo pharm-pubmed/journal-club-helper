@@ -201,7 +201,7 @@ export function samplePage(markdown) {
     // What the note says a person did is what store/capture.spec.ts does.
     main: `<h1>Example one-page summary</h1>
 <div class="note">
-<p>This is a one-page summary exported from Journal Club Helper, unedited, for a published meta-analysis in The BMJ. For this example a person did what a reader would: typed the PICO, chose which of the abstract's ratios to use and entered the baseline risk to apply it to, marked two checklist questions Unclear with a note on each, and wrote the bottom line. The rest is what the extension filled in or calculated, or left blank for the reader.</p>
+<p>This is a one-page summary exported from Journal Club Helper, unedited, for a published meta-analysis in The BMJ. For this example a person did what a reader would: typed the PICO, chose which of the abstract's ratios to use and entered the baseline risk to apply it to, marked two checklist questions Unclear with a note on each, wrote the bottom line, kept two of the suggested discussion questions and chose a 10-minute presenter outline. The rest is what the extension filled in or calculated, or left blank for the reader.</p>
 <p>The absolute figures are calculated from the relative risk and that baseline risk, so they differ a little from the crude rates the abstract reports. The bottom line only shows what a reader might write. It is not a clinical conclusion and not advice.</p>
 <p><a href="summary.md">The exported Markdown file</a> is available as well.</p>
 </div>

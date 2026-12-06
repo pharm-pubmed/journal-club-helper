@@ -98,6 +98,8 @@ describe('the catalogs', () => {
       'numbers.thrown': ['controlEvents (12) cannot exceed controlTotal (10)'],
       'numbers.nntWithCi': ['NNT 3', '2–5'],
       'pico.markTitle': ['Population', 'numeric result', ['Outcome']],
+      'summary.outlineAppraisal': [[3, 5], [2]],
+      'discussion.fromItem': ['unclear', 'Allocation concealment', 'Not reported'],
     };
     // These print only a PMID, so they are the same in both languages.
     const same = new Set(['header.pmid']);

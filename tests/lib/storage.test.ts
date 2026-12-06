@@ -899,3 +899,66 @@ describe('autosave controller', () => {
     expect(writes).toHaveLength(1);
   });
 });
+
+describe('discussion questions and talk length (#83)', () => {
+  it('reads an appraisal saved before the talk length existed', async () => {
+    const old = makeAppraisal('31111111');
+    expect('talkMinutes' in old).toBe(false);
+    await store.set(appraisalKey('31111111'), old);
+    const back = await loadAppraisal('31111111');
+    expect(back).not.toBeNull();
+    expect(back?.talkMinutes).toBeUndefined();
+  });
+
+  it('round trips the kept questions and the talk length', async () => {
+    await saveAppraisal(
+      makeAppraisal('32222222', { discussionQuestions: ['Why stop early?', ''], talkMinutes: 15 }),
+    );
+    const back = await loadAppraisal('32222222');
+    expect(back?.discussionQuestions).toEqual(['Why stop early?', '']);
+    expect(back?.talkMinutes).toBe(15);
+  });
+
+  it.each([
+    ['a talk length that is not offered', 7],
+    ['a talk length stored as text', '10'],
+  ])('reads %s as off instead of losing the appraisal', async (_name, minutes) => {
+    await store.set(appraisalKey('33333333'), {
+      ...makeAppraisal('33333333'),
+      talkMinutes: minutes,
+    });
+    expect(await loadAppraisal('33333333')).not.toBeNull();
+    const parsed = JSON.parse(await exportAll());
+    expect(parsed.appraisals[0].talkMinutes).toBe(0);
+  });
+
+  it('refuses a question that is not text', async () => {
+    await store.set(appraisalKey('33333334'), {
+      ...makeAppraisal('33333334'),
+      discussionQuestions: ['ok', 42],
+    });
+    expect(await loadAppraisal('33333334')).toBeNull();
+  });
+
+  it('exports both, writing 0 for a record that never had a talk length', async () => {
+    await store.set(appraisalKey('34444444'), makeAppraisal('34444444'));
+    await saveAppraisal(
+      makeAppraisal('35555555', { discussionQuestions: ['Q1'], talkMinutes: 20 }),
+    );
+    const parsed = JSON.parse(await exportAll());
+    const byPmid = Object.fromEntries((parsed.appraisals as Appraisal[]).map((a) => [a.pmid, a]));
+    expect(byPmid['34444444']?.talkMinutes).toBe(0);
+    expect(byPmid['35555555']?.talkMinutes).toBe(20);
+    expect(byPmid['35555555']?.discussionQuestions).toEqual(['Q1']);
+  });
+
+  it('imports a backup whose appraisals have no talk length', async () => {
+    const json = JSON.stringify({
+      schemaVersion: EXPORT_SCHEMA_VERSION,
+      exportedAt: '2026-11-01T00:00:00.000Z',
+      appraisals: [makeAppraisal('36666666')],
+    });
+    expect(await importAll(json, 'merge')).toEqual({ imported: 1, skipped: 0 });
+    expect(await loadAppraisal('36666666')).not.toBeNull();
+  });
+});

@@ -269,6 +269,24 @@ export const en = {
       `Could not build the file${reason === null ? '' : ` (${reason})`}. You can copy the preview below instead.`,
     preview: 'Preview — exactly what the buttons copy',
     wrap: 'Wrap long lines',
+    discussionTitle: 'Discussion questions',
+    discussionHint:
+      'Only the questions kept here go into the summary, in this order. The drafts below come from the items you judged No or Unclear and from the study design: edit them until they ask what you want to ask.',
+    noQuestions:
+      'No questions yet. The summary leaves numbered blank lines for the group to fill in.',
+    questionLabel: (n: number) => `Question ${n}`,
+    moveUp: (n: number) => `Move question ${n} up`,
+    moveDown: (n: number) => `Move question ${n} down`,
+    remove: (n: number) => `Delete question ${n}`,
+    addBlank: 'Add a question',
+    draftsTitle: (count: number) => `Drafts from this appraisal (${count})`,
+    addDraft: 'Add',
+    draftAdded: 'Added',
+    outlineLabel: 'Presenter outline',
+    outlineHint:
+      'Timings for the talk, added at the end of the summary. Each part points to a section of the summary and adds nothing of its own.',
+    outlineOff: 'Off',
+    outlineMinutes: (n: number) => `${n} minutes`,
   },
 
   errors: {
@@ -544,6 +562,72 @@ export const en = {
     labelColon: ':',
     disclaimer: (product: string) =>
       `Generated with ${product} for educational purposes. Verify against the full text.`,
+    /** The presenter outline (#83): it only points at the sections above. */
+    outlineHeading: (minutes: number) => `Presenter outline (${minutes} minutes)`,
+    outlineLead:
+      'The times are fixed shares of the talk and add up to its length. Each part points to a section above; the outline adds nothing of its own.',
+    outlineColumns: ['Time', 'Section', 'From the summary'],
+    outlinePico: (written: boolean): string =>
+      written ? 'The PICO question above' : 'Not written yet',
+    outlineResults: 'The Key results section',
+    outlineResultsNoted: (nnt: string) => `${nnt}, with the notes under Key results`,
+    outlineAppraisal: (no: number[], unclear: number[]) => {
+      const items = (list: number[], verdict: string) =>
+        `${list.length === 1 ? 'item' : 'items'} ${list.join(', ')} judged ${verdict}`;
+      const parts = [
+        ...(no.length === 0 ? [] : [items(no, 'No')]),
+        ...(unclear.length === 0 ? [] : [items(unclear, 'Unclear')]),
+      ];
+      if (parts.length === 0) return 'No item judged No or Unclear';
+      const joined = parts.join('; ');
+      return joined.charAt(0).toUpperCase() + joined.slice(1);
+    },
+    outlineBottomLine: (written: boolean): string =>
+      written ? 'Your bottom line above' : 'Not written yet',
+    outlineDiscussion: (count: number) =>
+      count === 0 ? 'Questions from the group' : `${plural(count, 'question', 'questions')} above`,
+  },
+
+  /**
+   * Discussion-question drafts (#83). A draft only restates a verdict the reader
+   * gave, or asks a question every study of that design raises; it never says
+   * what the answer is. Nothing reaches the summary until the reader keeps it.
+   */
+  discussion: {
+    fromItem: (
+      verdict: 'no' | 'unclear',
+      concept: string,
+      note: string | null,
+      applicability: boolean,
+    ) => {
+      const quoted = note === null ? '' : `, with the note "${note}"`;
+      const judged = `${concept} was judged ${verdict === 'no' ? 'No' : 'Unclear'}${quoted}.`;
+      if (applicability) {
+        return verdict === 'no'
+          ? `${judged} How far does this limit what the result means for our own patients?`
+          : `${judged} What would we need to know to decide whether the result applies to our own patients?`;
+      }
+      return verdict === 'no'
+        ? `${judged} How much does this limit what we can take from the result?`
+        : `${judged} What would settle it, and would our reading change if it turned out to be a problem?`;
+    },
+    prompts: {
+      rct: 'Is the comparator the care our own patients would otherwise receive?',
+      'non-randomized-trial':
+        'Without randomization, what decided who received the intervention, and how could that bias the comparison?',
+      cohort: 'Which confounder, measured or not, could explain the result on its own?',
+      'case-control':
+        'Could the way the controls were chosen, rather than the exposure, have shaped the comparison with the cases?',
+      'cross-sectional':
+        'Exposure and outcome were measured at the same time: what, if anything, shows which came first?',
+      'sr-ma':
+        'Are the included studies alike enough for one pooled estimate to mean something, and what explains the differences between them?',
+      diagnostic:
+        'At which point in our own pathway would this test be used, and on patients like the ones studied?',
+      unclear: 'What design is this study, and which claims can that design support?',
+    } satisfies Record<StudyDesign, string>,
+    nonInferiority:
+      'Would we accept a loss of effect as large as the non-inferiority margin, and was that margin justified before the trial began?',
   },
 
   pageButton: {

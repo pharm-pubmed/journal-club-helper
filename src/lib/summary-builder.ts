@@ -55,6 +55,7 @@ import type {
   StudyDesign,
   Verdict,
 } from './types';
+import { talkMinutesOf } from './types';
 import type { Locale } from './i18n';
 import { messagesFor, type Messages } from '../locales';
 import { localizeCaveat, localizeWarning, localizedNnt } from '../locales/numbers';
@@ -100,7 +101,7 @@ const EMPTY_CELL = '—';
 /** Enough to identify the paper; the full list belongs in the reference manager. */
 const MAX_AUTHORS_SHOWN = 3;
 
-/** v0.1 has no AI, so section 7 ships as a template the group fills in live. */
+/** With no question kept (#83), section 7 ships as a template the group fills in live. */
 const DISCUSSION_TEMPLATE_LINES = 3;
 
 const PUBMED_URL = 'https://pubmed.ncbi.nlm.nih.gov/';
@@ -136,6 +137,9 @@ interface AppraisalModel {
   /** "Item 3: ..." lines, split because a No and an Unclear are different claims. */
   noNotes: string[];
   unclearNotes: string[];
+  /** The positions behind those lines, for the presenter outline (#83). */
+  noPositions: number[];
+  unclearPositions: number[];
 }
 
 type LinkRenderer = (text: string, url: string) => string;
@@ -231,7 +235,7 @@ function picoRows(a: Appraisal, m: Messages): Row[] {
 }
 
 /** What the rest of the export is appraised as: the user's choice wins. */
-function effectiveDesign(a: Appraisal): StudyDesign {
+export function effectiveDesign(a: Appraisal): StudyDesign {
   return a.designOverride ?? a.designDetected?.design ?? 'unclear';
 }
 
@@ -250,7 +254,8 @@ function effectiveSubtype(a: Appraisal): string | null {
   return a.designDetected?.subtype ?? null;
 }
 
-function checklistFor(a: Appraisal, locale: Locale): Checklist {
+/** The checklist the export, and the discussion drafts (#83), are built on. */
+export function checklistFor(a: Appraisal, locale: Locale): Checklist {
   return getChecklist(effectiveDesign(a), effectiveSubtype(a), locale);
 }
 
@@ -417,7 +422,7 @@ function verdictCell(verdict: Verdict | null, override: SourceScope | null, m: M
  * same field — with the id as a second chance in case a group is ever keyed
  * differently.
  */
-function isNonInferiorityGroup(group: ChecklistGroup): boolean {
+export function isNonInferiorityGroup(group: ChecklistGroup): boolean {
   return group.subtypes.includes('non-inferiority') || group.id.includes('non-inferiority');
 }
 
@@ -459,6 +464,8 @@ function appraisalModel(a: Appraisal, m: Messages, locale: Locale): AppraisalMod
   const blocks: AppraisalBlock[] = [];
   const noNotes: string[] = [];
   const unclearNotes: string[] = [];
+  const noPositions: number[] = [];
+  const unclearPositions: number[] = [];
   let position = 0;
 
   const addBlock = (title_: string, lead: string[], items: readonly ChecklistItem[]): void => {
@@ -490,6 +497,7 @@ function appraisalModel(a: Appraisal, m: Messages, locale: Locale): AppraisalMod
       if (pieces.length === 0) pieces.push(m.summary.noNote);
       const line = m.summary.item(position, m.summary.joinSentences(pieces));
       (verdict === 'no' ? noNotes : unclearNotes).push(line);
+      (verdict === 'no' ? noPositions : unclearPositions).push(position);
     }
     blocks.push({ title: title_, lead, rows });
   };
@@ -519,16 +527,101 @@ function appraisalModel(a: Appraisal, m: Messages, locale: Locale): AppraisalMod
     funding: fundingRows(checklist, a, m),
     noNotes: noNotes.length === 0 ? [m.summary.nothingFlagged] : noNotes,
     unclearNotes: unclearNotes.length === 0 ? [m.summary.nothingFlagged] : unclearNotes,
+    noPositions,
+    unclearPositions,
   };
+}
+
+function keptQuestions(a: Appraisal): string[] {
+  return a.discussionQuestions.map(oneLine).filter((question) => question !== '');
 }
 
 /** Section 7: the questions, or three blank lines to write them on. */
 function discussionLines(a: Appraisal): string[] {
-  const questions = a.discussionQuestions.map(oneLine).filter((question) => question !== '');
+  const questions = keptQuestions(a);
   if (questions.length === 0) {
     return Array.from({ length: DISCUSSION_TEMPLATE_LINES }, (_, index) => `${index + 1}.`);
   }
   return questions.map((question, index) => `${index + 1}. ${question}`);
+}
+
+/* ------------------------------------------------------- presenter outline */
+
+/**
+ * Each part's share of the talk, in percent, in the summary's own order (#83).
+ * Every share is a multiple of 5, so at 5, 10, 15 or 20 minutes each part is a
+ * whole number of 15-second steps and nothing has to be rounded.
+ */
+const OUTLINE_SHARES = [15, 10, 20, 25, 10, 20] as const;
+
+interface OutlineRow {
+  time: string;
+  section: string;
+  pointer: string;
+}
+
+/** `95` -> `1:35`. */
+function clock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Start and end of each part. Seconds are apportioned from the shares and the
+ * last part takes whatever is left, so the parts always add up to the talk even
+ * if a share stops dividing evenly.
+ */
+export function outlineTimes(minutes: number): { start: number; end: number }[] {
+  const total = minutes * 60;
+  const times: { start: number; end: number }[] = [];
+  let start = 0;
+  OUTLINE_SHARES.forEach((share, index) => {
+    const end =
+      index === OUTLINE_SHARES.length - 1 ? total : start + Math.round((total * share) / 100);
+    times.push({ start, end });
+    start = end;
+  });
+  return times;
+}
+
+/**
+ * The outline only points at the summary: a heading, and what under it to
+ * speak to. It writes no sentence about the study that the sections above do
+ * not already carry.
+ */
+function outlineRows(
+  a: Appraisal,
+  minutes: number,
+  model: AppraisalModel,
+  m: Messages,
+): OutlineRow[] {
+  const t = m.summary;
+  const result = a.numbers?.result ?? null;
+  const subtype = subtypeLine(a, m);
+  // A number is never shown without the notes the summary puts beside it.
+  const results =
+    result === null
+      ? t.outlineResults
+      : numberNotes(a, m).length > 0
+        ? t.outlineResultsNoted(localizedNnt(result, m))
+        : localizedNnt(result, m);
+  const parts: [string, string][] = [
+    [t.picoHeading, t.outlinePico(Object.values(a.pico).some((v) => v.trim() !== ''))],
+    [
+      t.designHeading,
+      subtype === null
+        ? designHeadline(a, m)
+        : `${designHeadline(a, m)}${t.evidenceJoin}${subtype}`,
+    ],
+    [t.resultsHeading, results],
+    [t.appraisalHeading, t.outlineAppraisal(model.noPositions, model.unclearPositions)],
+    [t.bottomLineHeading, t.outlineBottomLine(a.bottomLine.trim() !== '')],
+    [t.discussionHeading, t.outlineDiscussion(keptQuestions(a).length)],
+  ];
+  return outlineTimes(minutes).map(({ start, end }, index) => ({
+    time: `${clock(start)}–${clock(end)}`,
+    section: parts[index]![0],
+    pointer: parts[index]![1],
+  }));
 }
 
 /** Section 8, always last. */
@@ -621,7 +714,8 @@ export function buildSummaryMarkdown(a: Appraisal, opts: SummaryOptions): string
     blocks.push(markdownBullets(notes));
   }
 
-  blocks.push(...markdownAppraisal(appraisalModel(a, m, locale), m));
+  const model = appraisalModel(a, m, locale);
+  blocks.push(...markdownAppraisal(model, m));
 
   blocks.push([`## ${m.summary.bottomLineHeading}`]);
   // Verbatim, or nothing at all: the blank space is the prompt to write one.
@@ -629,6 +723,18 @@ export function buildSummaryMarkdown(a: Appraisal, opts: SummaryOptions): string
 
   blocks.push([`## ${m.summary.discussionHeading}`]);
   blocks.push(discussionLines(a));
+
+  const minutes = talkMinutesOf(a.talkMinutes);
+  if (minutes > 0) {
+    blocks.push([`## ${m.summary.outlineHeading(minutes)}`]);
+    blocks.push([m.summary.outlineLead]);
+    blocks.push(
+      markdownTable(
+        m.summary.outlineColumns,
+        outlineRows(a, minutes, model, m).map((row) => [row.time, row.section, row.pointer]),
+      ),
+    );
+  }
 
   blocks.push([disclaimer(opts, m)]);
 
@@ -752,12 +858,8 @@ export function buildSummaryText(a: Appraisal, opts: SummaryOptions): string {
   lines.push(...textSection(t.textHeading(t.resultsHeading), keyResults));
   lines.push('');
 
-  lines.push(
-    ...textSection(
-      t.textHeading(t.appraisalHeading),
-      textAppraisal(appraisalModel(a, m, locale), m),
-    ),
-  );
+  const model = appraisalModel(a, m, locale);
+  lines.push(...textSection(t.textHeading(t.appraisalHeading), textAppraisal(model, m)));
   lines.push('');
 
   const bottomLine = a.bottomLine.trim();
@@ -771,6 +873,19 @@ export function buildSummaryText(a: Appraisal, opts: SummaryOptions): string {
 
   lines.push(...textSection(t.textHeading(t.discussionHeading), discussionLines(a)));
   lines.push('');
+
+  const minutes = talkMinutesOf(a.talkMinutes);
+  if (minutes > 0) {
+    const rows = outlineRows(a, minutes, model, m);
+    const width = Math.max(...rows.map((row) => row.time.length));
+    lines.push(
+      ...textSection(t.textHeading(t.outlineHeading(minutes)), [
+        t.outlineLead,
+        ...rows.map((row) => `${row.time.padEnd(width)}  ${t.labelled(row.section, row.pointer)}`),
+      ]),
+    );
+    lines.push('');
+  }
 
   lines.push(disclaimer(opts, m));
   return `${lines.join('\n')}\n`;

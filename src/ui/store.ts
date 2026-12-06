@@ -6,6 +6,7 @@
  * other and of how the state is persisted (issue #18 autosaves `toAppraisal()`).
  */
 import { useEffect, useState } from 'preact/hooks';
+import { talkMinutesOf } from '../lib/types';
 import type {
   Appraisal,
   DesignClassification,
@@ -16,6 +17,7 @@ import type {
   PubMedArticle,
   SourceScope,
   StudyDesign,
+  TalkMinutes,
   ValidityAnswers,
   Verdict,
 } from '../lib/types';
@@ -49,6 +51,15 @@ export interface AppState {
   /** Funding and conflicts: recorded, never scored. */
   info: Record<string, string>;
   bottomLine: string;
+  /** The questions the reader kept, in order (#83). */
+  discussionQuestions: string[];
+  /**
+   * The draft each kept question came from, by position, or null for one the
+   * reader wrote. Panel-only: it keeps an edited draft from being offered again.
+   */
+  questionSources: (string | null)[];
+  /** The presenter outline's talk length; 0 is off (#83). */
+  talkMinutes: TalkMinutes;
   /** True once a saved appraisal for the bound PMID has been restored (issue #18). */
   hydrated: boolean;
   /** Set when autosave refuses a write, e.g. the 64 KB per-appraisal cap. */
@@ -86,6 +97,9 @@ export const initialState = (): AppState => ({
   sourceScope: 'abstract',
   info: {},
   bottomLine: '',
+  discussionQuestions: [],
+  questionSources: [],
+  talkMinutes: 0,
   hydrated: false,
   saveError: null,
 });
@@ -234,6 +248,45 @@ export const actions = {
     store.set({ bottomLine });
   },
 
+  /** Appends a question: a draft the reader picked, or an empty one to write. */
+  addQuestion(text: string, source: string | null = null) {
+    store.set((s) => ({
+      discussionQuestions: [...s.discussionQuestions, text],
+      questionSources: [...s.questionSources, source],
+    }));
+  },
+
+  setQuestion(index: number, text: string) {
+    store.set((s) => ({
+      discussionQuestions: s.discussionQuestions.map((q, i) => (i === index ? text : q)),
+    }));
+  },
+
+  removeQuestion(index: number) {
+    store.set((s) => ({
+      discussionQuestions: s.discussionQuestions.filter((_, i) => i !== index),
+      questionSources: s.questionSources.filter((_, i) => i !== index),
+    }));
+  },
+
+  /** Swaps a question with its neighbour; a move past either end does nothing. */
+  moveQuestion(index: number, by: -1 | 1) {
+    store.set((s) => {
+      const target = index + by;
+      if (index < 0 || index >= s.discussionQuestions.length) return {};
+      if (target < 0 || target >= s.discussionQuestions.length) return {};
+      const next = [...s.discussionQuestions];
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      const sources = [...s.questionSources];
+      [sources[index], sources[target]] = [sources[target] ?? null, sources[index] ?? null];
+      return { discussionQuestions: next, questionSources: sources };
+    });
+  },
+
+  setTalkMinutes(talkMinutes: TalkMinutes) {
+    store.set({ talkMinutes });
+  },
+
   setSaveError(saveError: string | null) {
     store.set({ saveError });
   },
@@ -254,6 +307,9 @@ export const actions = {
       sourceScope: fresh.sourceScope,
       info: fresh.info,
       bottomLine: fresh.bottomLine,
+      discussionQuestions: fresh.discussionQuestions,
+      questionSources: fresh.questionSources,
+      talkMinutes: fresh.talkMinutes,
       hydrated: false,
       saveError: null,
     });
@@ -275,6 +331,10 @@ export const actions = {
       sourceScope: appraisal.sourceScope,
       info: appraisal.info,
       bottomLine: appraisal.bottomLine,
+      discussionQuestions: appraisal.discussionQuestions,
+      questionSources: appraisal.discussionQuestions.map(() => null),
+      // Absent on appraisals saved before the outline existed.
+      talkMinutes: talkMinutesOf(appraisal.talkMinutes),
       hydrated: true,
     });
   },
@@ -312,6 +372,8 @@ export function toAppraisal(s: AppState, createdAt: number): Appraisal | null {
     sourceScope: s.sourceScope,
     info: s.info,
     bottomLine: s.bottomLine,
-    discussionQuestions: [],
+    // A blank question is a row being written, not one to keep.
+    discussionQuestions: s.discussionQuestions.filter((question) => question.trim() !== ''),
+    talkMinutes: s.talkMinutes,
   };
 }

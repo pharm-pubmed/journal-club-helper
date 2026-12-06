@@ -312,8 +312,26 @@ export interface Appraisal {
   /** Free-text facts recorded but never scored, keyed by `InfoField.id`. */
   info: Record<string, string>;
   bottomLine: string;
-  /** Empty in v0.1; the AI features in v0.2 fill this. */
+  /** The questions the reader kept for the summary, in their order (#83). Drafts never land here unconfirmed. */
   discussionQuestions: string[];
+  /**
+   * Length of the talk the presenter outline is timed for; 0 leaves the outline
+   * out (#83). Optional because appraisals saved before it have no such field.
+   */
+  talkMinutes?: TalkMinutes;
+}
+
+/** The talk lengths the presenter outline offers; 0 is off. */
+export const TALK_MINUTES = [0, 5, 10, 15, 20] as const;
+export type TalkMinutes = (typeof TALK_MINUTES)[number];
+
+/**
+ * The stored talk length, or 0. A value this version does not offer (one a
+ * later version might write) turns the outline off instead of making the whole
+ * appraisal unreadable.
+ */
+export function talkMinutesOf(value: unknown): TalkMinutes {
+  return TALK_MINUTES.includes(value as TalkMinutes) ? (value as TalkMinutes) : 0;
 }
 
 export type CounterName = 'panelOpens' | 'exports' | 'aiRuns';
