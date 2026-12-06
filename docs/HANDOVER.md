@@ -476,6 +476,12 @@ As of 2026-09, `pubmed.ncbi.nlm.nih.gov` answers `curl` with a JavaScript proof-
   - G was run by switching Settings to 日本語 and back, with the browser in English. A Japanese browser on `auto` was covered only by the store screenshot run (`JCH_UI_LANG=ja`).
   - `pnpm test:e2e:live` on the same code: 8 passed, 2 skipped.
   - **Nobody has run `docs/QA.md` by hand on this build.**
+- 2026-12-06 (submitted): **The owner submitted 0.4.0 for review (#31).** The first item was created from the v0.4.0 draft's zip (SHA-256 `38fda140…`), with a non-trader declaration, English and Japanese listings from `docs/STORE-LISTING.md` and the Japanese screenshots as localized assets. What the dashboard did differently from §3's plan:
+  - **Chrome blocks extensions from scripting the dashboard** ("The extensions gallery cannot be scripted"), so Claude in Chrome cannot fill it in. The owner entered everything by hand from a copy sheet.
+  - **Official URL left empty.** The dashboard rejected the Pages URL as not verified in Search Console. Verify it later (§3, step 4) and set it then.
+  - **Test instructions** have a test username, a password and an _Additional instructions_ field of 500 characters. The reviewer note was cut to fit (#96), and the credentials were left empty.
+  - **The first submit attempt listed missing fields**, because unsaved tabs count as empty: save each tab as a draft before submitting.
+  - **Auto-publish was left on**, not deferred as §3 step 7 planned, so the item goes live as soon as it is approved. On approval: fill the `TBD(#31)` store links in `docs/LAUNCH.md`, replace the source-install button and early-access note in `site/index.html` with the store link (§3, _Landing site_), and publish the v0.4.0 draft release as a full release (§3, step 8).
 
 ## 7. Decisions and why
 
